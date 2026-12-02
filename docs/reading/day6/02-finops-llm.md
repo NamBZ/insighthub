@@ -121,9 +121,9 @@ phức tạp — đó là chủ đề chuyên sâu riêng.
 
 ### 4.3. Liên hệ Day 1 — chọn model
 
-Nhớ lại Day 1: Claude Code cho chọn model tier (Haiku/Sonnet/Opus). Quyết định
-"dùng Sonnet cho việc thường ngày, Opus khi cần reasoning sâu" — đó **chính là**
-model routing thủ công, và là quyết định FinOps đầu tiên học viên đã làm.
+Nhớ lại Day 1: Codex CLI cho chọn model và reasoning effort qua `/model`.
+Chọn theo độ khó và đo usage là quyết định FinOps đầu tiên. Các ví dụ
+Haiku/Sonnet/Opus ở trên dành cho provider Anthropic của ứng dụng, không phải Codex.
 
 ---
 
@@ -133,7 +133,7 @@ model routing thủ công, và là quyết định FinOps đầu tiên học vi�
 2. **Tách cost theo loại call** — embedding vs generation, để biết tiền đi đâu.
 3. **Model routing** — đừng dùng model mạnh nhất cho mọi việc.
 4. **Luôn có budget alert** — phòng bill shock, đặt ngay từ ngày đầu.
-5. **Tận dụng cache** — context lặp lại (như CLAUDE.md) được cache, rẻ hơn.
+5. **Tận dụng cache** — context lặp lại (như AGENTS.md) được cache, rẻ hơn.
 6. **Gắn cost với feature** — biết feature nào tốn tiền để ưu tiên tối ưu.
 7. **Giám sát thường xuyên** — cost không phải việc kiểm tra một lần.
 

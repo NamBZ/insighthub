@@ -75,7 +75,7 @@ Có 2 "mode" làm việc với AI cho IaC:
 
 | Thành phần | Vai trò |
 |---|---|
-| **AI coding agent** | Sinh HCL, chạy CLI, lặp. Claude Code, Cursor, Copilot |
+| **AI coding agent** | Sinh HCL, chạy CLI, lặp. Codex CLI, Cursor, Copilot |
 | **Terraform MCP server** | Cho agent query registry, schema provider — giảm hallucination |
 | **Linter** (`tflint`) | Kiểm cú pháp, naming, deprecated argument |
 | **Security scanner** (`checkov`, `tfsec`) | Quét misconfiguration — policy-as-code |
@@ -119,7 +119,7 @@ AI sinh Terraform  →  apply thẳng  →  💥
 
 ```
 ┌─ Lớp 1: AI GENERATE ──────────────────────────────────┐
-│  Claude Code + Terraform MCP sinh module               │
+│  Codex CLI + Terraform MCP sinh module               │
 │  Prompt theo pattern: constraint-first, security-first │
 └────────────────────────────────────────────────────────┘
                           ↓
@@ -265,7 +265,7 @@ InsightHub cần infra: namespace EKS, RDS PostgreSQL (pgvector), ElastiCache Re
 - Instance nhỏ nhất đủ chạy (cost-aware).
 - Secret qua AWS Secrets Manager — không hardcode.
 
-**Quy trình 3-layer:** Claude Code + Terraform MCP sinh → học viên review plan → `tflint` + `checkov` → nếu HIGH thì prompt sửa theo nhóm lỗi → AI explain plan → apply.
+**Quy trình 3-layer:** Codex CLI + Terraform MCP sinh → học viên review plan → `tflint` + `checkov` → nếu HIGH thì prompt sửa theo nhóm lỗi → AI explain plan → apply.
 
 ### 9.2. Vì sao InsightHub là case tốt
 

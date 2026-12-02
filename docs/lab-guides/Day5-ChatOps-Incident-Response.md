@@ -107,7 +107,7 @@ ngrok http 8100
 Trỏ Event Subscription URL của Slack vào `https://<ngrok>/slack/events`.
 Slack gửi `url_verification` challenge — skeleton đã xử lý sẵn.
 
-### Bước 3 — Hoàn thiện bot bằng Claude Code (40 phút)
+### Bước 3 — Hoàn thiện bot bằng Codex CLI (40 phút)
 
 Prompt:
 

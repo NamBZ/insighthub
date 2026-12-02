@@ -40,3 +40,6 @@ Thumbs.db
 # --- Logs / scratch ---
 tmp/
 *.tmp
+
+# --- Codex local state (share sanitized codex-config.toml.example instead) ---
+.codex/*

@@ -75,7 +75,7 @@ MCP tool thường được implement *bằng* function calling bên dưới. Đ
 ## 3. Core Components — kiến trúc 3 vai trò
 
 ```
-┌─────────────────── HOST (Claude Code / Desktop / Cursor) ──────────────────┐
+┌─────────────────── HOST (Codex CLI / Desktop / Cursor) ──────────────────┐
 │                                                                            │
 │   ┌──────────┐         ┌──────────┐         ┌──────────┐                   │
 │   │ Client 1 │         │ Client 2 │         │ Client 3 │                   │
@@ -216,22 +216,19 @@ Dùng cùng nhau: agent dùng MCP truy cập tool của mình, dùng A2A ủy th
 
 ## 8. Implementation — MCP trong DevOps
 
-### 8.1. Hai cách cài MCP server cho Claude Code
+### 8.1. Cấu hình MCP cho Codex
 
-```bash
-# Cách 1: lệnh đơn giản
-claude mcp add <tên> -- npx -y <package>
+Dùng `[mcp_servers.<name>]` trong file TOML của repo đã trust, hoặc
+`codex mcp add <name> -- <command> ...` để thêm cấu hình user.
+`codex mcp list --json` chỉ liệt kê cấu hình; mở `/mcp` trong phiên Codex và gọi tool
+read-only để xác nhận kết nối. Xem [hướng dẫn Codex](../CODEX.md#mcp-day-2).
 
-# Cách 2: JSON đầy đủ (khi cần env var)
-claude mcp add-json <tên> '{"command":"npx","args":[...],"env":{...}}' -s user
+### 8.2. Chia sẻ cấu hình
 
-# Kiểm tra
-claude mcp list      # mỗi server phải hiện ✓ Connected
-```
-
-### 8.2. `.mcp.json` — chia sẻ cấu hình
-
-File `.mcp.json` ở thư mục dự án cho phép commit cấu trúc cấu hình MCP vào Git (chia sẻ với team). **Lưu ý:** chỉ commit cấu trúc, KHÔNG commit credentials — credentials để ở biến môi trường.
+Merge `codex-config.toml.template` vào `.codex/config.toml`. Cấu hình local được
+ignore; commit bản đã làm sạch `codex-config.toml.example` làm artifact Day 2.
+Chỉ chia sẻ cấu trúc, executable/version và allow-list; truyền credentials qua
+`env_vars` hoặc `bearer_token_env_var`, không ghi giá trị secret vào TOML.
 
 ### 8.3. MCP server DevOps quan trọng
 
@@ -254,12 +251,12 @@ Dùng **MCP Inspector**: `npx @modelcontextprotocol/inspector` — UI để list
 
 ### 9.1. Least-privilege — nguyên tắc quan trọng nhất
 
-> **MCP server kế thừa quyền của bạn. Nếu kubeconfig của bạn là cluster-admin, thì Claude cũng là cluster-admin.**
+> **MCP server kế thừa quyền của bạn. Nếu kubeconfig của bạn là cluster-admin, thì Codex cũng là cluster-admin.**
 
 Phòng vệ:
 - **Kubernetes:** ServiceAccount riêng + ClusterRole **read-only**, kubeconfig riêng cho MCP. Dùng cờ `--read-only`.
 - **AWS:** IAM user `mcp-readonly` với policy `ReadOnlyAccess`.
-- Blast radius bị giới hạn bởi **RBAC**, không phải bởi "thiện chí" của MCP server. Kể cả Claude hiểu sai prompt, RBAC vẫn chặn.
+- Blast radius bị giới hạn bởi **RBAC**, không phải bởi "thiện chí" của MCP server. Kể cả Codex hiểu sai prompt, RBAC vẫn chặn.
 
 ### 9.2. Context pinning
 
@@ -279,7 +276,7 @@ Server chỉ dùng tính năng client đã advertise. Server tự ý gửi notif
 
 ### 9.6. Pin version
 
-Pin version MCP server trong `.mcp.json` — tránh package update giữa chừng làm break workflow.
+Pin version MCP server trong `.codex/config.toml` — tránh package update giữa chừng làm break workflow.
 
 ---
 
@@ -289,9 +286,9 @@ Pin version MCP server trong `.mcp.json` — tránh package update giữa chừn
 
 **Before MCP:** debug pod InsightHub crash — `kubectl get pods` → `kubectl describe` → `kubectl logs` → đọc → suy luận. ~25 phút, nhiều lần chuyển ngữ cảnh.
 
-**After MCP:** hỏi Claude Code một câu — *"Service nào của InsightHub đang lỗi? Lấy log và tóm tắt nguyên nhân gốc."* Claude gọi Kubernetes MCP + Docker MCP, đọc log, correlate, trả RCA. ~45 giây.
+**After MCP:** hỏi Codex CLI một câu — *"Service nào của InsightHub đang lỗi? Lấy log và tóm tắt nguyên nhân gốc."* Codex gọi Kubernetes MCP + Docker MCP, đọc log, correlate, trả RCA. ~45 giây.
 
-Khác biệt không nằm ở việc Claude thông minh hơn người — mà ở chỗ Claude **kết nối được** vào cluster, và **tự động khám phá** được tool nào dùng để làm gì.
+Khác biệt không nằm ở việc Codex thông minh hơn người — mà ở chỗ Codex **kết nối được** vào cluster, và **tự động khám phá** được tool nào dùng để làm gì.
 
 ### 10.2. Bài học từ ngành — giảm bề mặt tích hợp
 
@@ -321,7 +318,7 @@ InsightHub bản thân là một RAG Notebook. Resources primitive của MCP ch�
 ### Đọc thêm (khuyến nghị trước buổi)
 
 - modelcontextprotocol.io — Architecture overview (trang chính thức).
-- Repo `containers/kubernetes-mcp-server` — getting started Claude Code.
+- Repo `containers/kubernetes-mcp-server` — getting started Codex CLI.
 
 ### Tự kiểm tra trước khi đến lớp
 

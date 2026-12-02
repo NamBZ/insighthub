@@ -21,7 +21,7 @@ Kết thúc Day 3, học viên có thể:
 ## Chuẩn bị trước buổi
 
 - [ ] Terraform v1.9+, tflint, checkov, GitHub CLI đã cài
-- [ ] `.mcp.json` có Terraform MCP server
+- [ ] `.codex/config.toml` có Terraform MCP server
 - [ ] Lab cluster K8s sẵn sàng (`kubectl get nodes` OK)
 - [ ] Đã đọc "Effective context engineering for AI agents"
 
@@ -63,7 +63,7 @@ AI sinh Terraform → apply thẳng → 💥. Không review, không scan = thả
 ### 3.2. Pattern đúng — 3 lớp
 
 ```
-Lớp 1: AI generate     → Claude Code + Terraform MCP sinh module
+Lớp 1: AI generate     → Codex CLI + Terraform MCP sinh module
 Lớp 2: Human review    → đọc plan, hiểu từng resource
 Lớp 3: Policy-as-code  → tflint + checkov + terraform plan, gate tự động
                           → AI explain plan diff → human approve → apply
@@ -87,7 +87,7 @@ Lớp 3: Policy-as-code  → tflint + checkov + terraform plan, gate tự độn
 
 InsightHub cần infra: EKS namespace, RDS PostgreSQL (pgvector), ElastiCache Redis.
 
-**Bước 1 — Spec cho Claude Code:**
+**Bước 1 — Spec cho Codex CLI:**
 
 ```
 Tạo Terraform module trong thư mục infra/ cho InsightHub trên AWS.

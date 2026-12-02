@@ -10,11 +10,11 @@
 Kết thúc Day 1, học viên có thể:
 
 1. Phân biệt các loại AI Coding Agent và chọn đúng tool cho từng tình huống.
-2. Vận hành Claude Code trong terminal — viết `CLAUDE.md`, chạy task refactor.
+2. Vận hành Codex CLI trong terminal — viết `AGENTS.md`, chạy task refactor.
 3. Refactor InsightHub v0: tách `ingestion-worker` thành service riêng + thêm Redis queue.
 4. Hiểu vì sao kiến trúc async là nền tảng cho các bài Observability (Day 4).
 
-**Daily Artifact cần nộp:** repo cá nhân có `CLAUDE.md` + 1 PR feature + `ingestion-worker` đã tách + `docker-compose` chạy được 5 service (hoặc tối thiểu 4 + worker).
+**Daily Artifact cần nộp:** repo cá nhân có `AGENTS.md` + 1 PR feature + `ingestion-worker` đã tách + `docker-compose` chạy được 5 service (hoặc tối thiểu 4 + worker).
 
 ---
 
@@ -22,7 +22,7 @@ Kết thúc Day 1, học viên có thể:
 
 - [ ] `bash scripts/verify-setup.sh` → PASS toàn bộ
 - [ ] InsightHub v0 chạy được: `docker compose up --build` + `bash scripts/smoke-test.sh` PASS 6/6
-- [ ] Claude Code đã cài + đăng nhập (`claude` chạy được trong terminal)
+- [ ] Codex CLI đã cài + đăng nhập (`codex` chạy được trong terminal)
 - [ ] Đã đọc bài "Building effective AI agents" của Anthropic
 
 ---
@@ -33,7 +33,7 @@ Kết thúc Day 1, học viên có thể:
 
 - AI for DevOps 2026 KHÔNG phải là gắn API vào app. Đó là tư duy 2023.
 - Con số: job posting yêu cầu AI agent skill tăng **+340%** (Jan 2025 → Jan 2026); pure implementation role giảm 17%.
-- Benchmark: Claude Opus 4.7 dẫn đầu SWE-bench Pro (64.3%). Coding agent giờ giải được task thật, không chỉ autocomplete.
+- Coding agent có thể đọc code, thực hiện refactor và chạy verify; đánh giá bằng diff và test của dự án.
 - **Hook:** "Hôm nay các bạn sẽ không viết code refactor bằng tay. Các bạn sẽ chỉ huy một AI agent làm việc đó — và review nó như review một junior."
 
 **Câu hỏi mở cho lớp:** Ai đã từng dùng Copilot/Cursor? Khác gì với việc "AI agent tự refactor cả module"?
@@ -47,21 +47,21 @@ Kết thúc Day 1, học viên có thể:
 | Nhóm | Đại diện | Đặc điểm | Khi nào dùng |
 |---|---|---|---|
 | **IDE-first** | Cursor, Windsurf | Tích hợp trong editor, agent mode + tab completion | Sửa code khi đang code, exploration |
-| **CLI-first** | Claude Code, Aider, Codex CLI | Chạy trong terminal, headless, scriptable | DevOps workflow, CI/CD, refactor lớn, automation |
+| **CLI-first** | Codex CLI, Aider, Gemini CLI | Chạy trong terminal, headless, scriptable | DevOps workflow, CI/CD, refactor lớn, automation |
 | **Cloud / async** | Devin, Codex Cloud | Chạy nền trên cloud, nhận task qua issue/PR | Task dài, song song nhiều task |
 
-**Trọng tâm khóa học: CLI-first (Claude Code)** — vì:
+**Trọng tâm khóa học: CLI-first (Codex CLI)** — vì:
 - DevOps engineer sống trong terminal.
 - Scriptable → đưa vào pipeline được (Day 3).
-- `CLAUDE.md` cho context bền vững giữa các phiên.
+- `AGENTS.md` cho context bền vững giữa các phiên.
 
-### 2.2. CLAUDE.md — "bộ nhớ dự án"
+### 2.2. AGENTS.md — "bộ nhớ dự án"
 
-Claude Code đọc `CLAUDE.md` ở thư mục gốc mỗi phiên. File này chứa: kiến trúc, quy ước code, lệnh hay dùng, ràng buộc. Context tốt = agent làm việc chính xác hơn, ít hỏi lại.
+Codex CLI đọc `AGENTS.md` ở thư mục gốc mỗi phiên. File này chứa: kiến trúc, quy ước code, lệnh hay dùng, ràng buộc. Context tốt = agent làm việc chính xác hơn, ít hỏi lại.
 
 ### 2.3. Token efficiency
 
-Claude Code dùng ít token hơn Cursor ~5.5x cho cùng task, do CLI-first không phải gửi toàn bộ editor state. Quan trọng khi tính cost (Day 6).
+Token usage phụ thuộc model, context và số lượt thực hiện. Dùng `/status` và trang usage/billing để theo dõi; không giả định một tỷ lệ tiết kiệm cố định.
 
 ---
 
@@ -83,7 +83,7 @@ Prompt rõ ràng → Agent đề xuất → Human REVIEW → Approve → Agent t
 
 ### 3.3. Subagents
 
-Claude Code hỗ trợ subagent — agent con với tool scope hẹp. Nâng cao, sẽ nhắc lại Day 5.
+Codex CLI hỗ trợ subagent — agent con với tool scope hẹp. Nâng cao, sẽ nhắc lại Day 5.
 
 ---
 
@@ -91,23 +91,20 @@ Claude Code hỗ trợ subagent — agent con với tool scope hẹp. Nâng cao,
 
 > Đây là phần cốt lõi. Trainer demo trước 15 phút, học viên làm 30 phút.
 
-### Bước 0 — Khởi tạo CLAUDE.md
+### Bước 0 — Đọc AGENTS.md và mở Codex
 
 ```bash
 cd insighthub
-cp CLAUDE.md.template CLAUDE.md
-claude
+cat AGENTS.md
+codex login status
+codex
 ```
 
-Trong phiên Claude Code:
+Repo đã có `AGENTS.md` sáu mục. Nhờ Codex đối chiếu với code rồi cập nhật sau
+refactor. `/init` chỉ cần khi dự án chưa có hướng dẫn; không ghi đè file đang dùng.
+Xem [hướng dẫn Codex](../CODEX.md) để cấu hình và kiểm tra quyền.
 
-```
-/init
-```
-
-`/init` để Claude Code quét codebase và sinh `CLAUDE.md` ban đầu. Sau đó học viên chỉnh tay: bổ sung phần ràng buộc (pgvector >= 0.8.2, EMBEDDING_DIM phải khớp schema).
-
-### Bước 1 — Để Claude Code đọc hiểu vấn đề
+### Bước 1 — Để Codex CLI đọc hiểu vấn đề
 
 Prompt:
 
@@ -182,7 +179,7 @@ và web hiển thị similarity bên cạnh tên file nguồn.
 
 | # | Artifact | Cách verify |
 |---|---|---|
-| 1 | `CLAUDE.md` hoàn chỉnh | File có phần kiến trúc + ràng buộc, không còn placeholder |
+| 1 | `AGENTS.md` hoàn chỉnh | File có phần kiến trúc + ràng buộc, không còn placeholder |
 | 2 | `ingestion-worker/` đã có code | `worker/tasks.py` + `worker/settings.py` + `Dockerfile` |
 | 3 | `docker-compose` 5 service chạy | `docker compose up` OK, `smoke-test.sh` PASS |
 | 4 | 1 PR feature | Link PR trên GitHub |
@@ -196,7 +193,7 @@ và web hiển thị similarity bên cạnh tên file nguồn.
 
 | Triệu chứng | Nguyên nhân | Xử lý |
 |---|---|---|
-| `claude` không chạy | Chưa đăng nhập / chưa cài | `claude login`, kiểm tra Node.js 20+ |
+| `codex` không chạy | Chưa đăng nhập / chưa cài | `codex login`, kiểm tra Node.js 20+ |
 | Worker không nhận job | API và worker khác `REDIS_URL` | Đảm bảo cả 2 trỏ `redis://redis:6379` |
 | `event loop is already running` | `process_document` sync gọi trực tiếp trong worker async | Dùng `run_in_executor` |
 | Upload vẫn block | API vẫn gọi `ingest_document_sync` | Kiểm tra `documents.py` đã đổi sang `enqueue_job` |

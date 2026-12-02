@@ -5,7 +5,7 @@ InsightHub ChatOps Bot — SKELETON (Day 5)
 Bot nhận câu hỏi vận hành từ Slack, dùng MCP backend (k8s + prometheus)
 query thông tin, để Claude tóm tắt và trả lời.
 
-Các phần TODO được đánh dấu rõ. Học viên dùng Claude Code để hoàn thiện.
+Các phần TODO được đánh dấu rõ. Học viên dùng Codex CLI để hoàn thiện.
 """
 import logging
 import os

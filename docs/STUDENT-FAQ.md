@@ -42,24 +42,24 @@ grep VECTOR infra/db/init.sql # vd: VECTOR(1024)
 # Phải giống nhau. Đổi 1 chỗ → đổi cả 2 + recreate DB.
 ```
 
-### Q: `claude` command not found
+### Q: `codex` command not found
 
 ```bash
 # Check Node 20+
 node -v   # → v20.0.0+
 
-# Install Claude Code globally
-npm install -g @anthropic-ai/claude-code
+# Install Codex CLI globally
+npm install -g @openai/codex
 
 # Login (browser-based OAuth)
-claude login
+codex login
 ```
 
-### Q: `claude login` redirects vô hạn
+### Q: `codex login` redirects vô hạn
 
 - Đảm bảo trình duyệt mặc định mở được.
 - Tắt VPN/proxy nếu có.
-- Thử: `claude config set --global apiKey "sk-ant-..."` (manual key)
+- Thử `codex login --device-auth` nếu tài khoản hỗ trợ; hoặc API key qua stdin theo [hướng dẫn Codex](CODEX.md).
 
 ### Q: Smoke test PASS 4/6 — Web hoặc Chat lỗi
 
@@ -72,15 +72,9 @@ claude login
 
 ### Q: Agent loop forever, không dừng
 
-```bash
-# Trong Claude Code
-> /clear
-
-# Hoặc start with max-turns limit
-claude --max-turns 20
-
-# Hoặc rephrase prompt rõ hơn — agent đang đoán mò
-```
+Nhấn Ctrl+C để dừng lượt đang chạy. Thu hẹp prompt, chỉ rõ file cần sửa và tiêu chí
+verify. Dùng `/new` để bắt đầu task mới hoặc `/compact` để thu gọn context.
+Codex không dùng cờ `--max-turns` của agent cũ.
 
 ### Q: Refactor xong nhưng `docker compose up` lỗi worker
 
@@ -94,9 +88,9 @@ Triệu chứng phổ biến:
 3. **Worker không nhận job** → cả api và worker phải dùng cùng `REDIS_URL=redis://redis:6379`
 4. **API vẫn block khi upload** → check `api/app/routers/documents.py` — đã đổi `ingest_document_sync(...)` thành `await redis.enqueue_job(...)` chưa?
 
-### Q: CLAUDE.md có nên dài không?
+### Q: AGENTS.md có nên dài không?
 
-**Không**. Quy tắc: **≤ 200 dòng**. Agent ignore phần giữa khi quá dài.
+Giữ **≤ 200 dòng** theo quy ước bài lab. Đây không phải giới hạn cố định của Codex; hướng dẫn ngắn giúp dễ kiểm tra và duy trì.
 
 Cô đọng:
 - Architecture: 5-10 dòng
@@ -106,40 +100,29 @@ Cô đọng:
 - Domain knowledge: 10-20 dòng
 - References: 3-5 dòng
 
-### Q: `/cost` báo $5+ trong 1 session — bị bill shock?
+### Q: Theo dõi usage và chi phí Codex ở đâu?
 
-```bash
-# Stop ngay
-> /clear
+Dùng `/status` cho trạng thái phiên, context và model. Xem usage/billing của tài khoản
+ChatGPT hoặc OpenAI API để theo dõi chi phí/giới hạn. Dùng `/new` giữa các task,
+giữ AGENTS.md gọn. Budget gateway Day 6 chỉ áp dụng cho request thực sự đi qua gateway.
 
-# Phòng vệ:
-- `/clear` giữa các task khác nhau
-- CLAUDE.md cô đọng ≤ 200 dòng
-- Set Anthropic Console spend limit $50/month
-- Day 6 sẽ setup LiteLLM gateway với hard cap
-```
 
 ---
 
 ## 🔌 Day 2 — MCP Protocol
 
-### Q: `claude mcp list` báo `❌ Failed to connect`
+### Q: Có server trong `codex mcp list` nhưng không gọi được tool
 
-Debug bằng MCP Inspector — không cần LLM:
+`codex mcp list` chỉ liệt kê cấu hình. Mở lại Codex trong repo đã trust, dùng `/mcp`
+rồi gọi một tool read-only. Dùng MCP Inspector với đúng executable/args đã pin trong
+`.codex/config.toml` để debug độc lập với LLM.
 
-```bash
-npx @modelcontextprotocol/inspector \
-  npx -y kubernetes-mcp-server@1.0
+- Kiểm tra `KUBECONFIG` đã export và có trong `env_vars` của server.
+- `Forbidden: cannot list pods` → kiểm tra RBAC.
+- Module/executable không tìm thấy → kiểm tra package, version và PATH.
+- Thiếu server project → kiểm tra trust và lỗi cú pháp TOML.
 
-# Browser http://localhost:6274
-# Click "List Tools" — nếu empty → server không expose tools
-# Check stderr trong Inspector terminal
-```
-
-Common errors:
-- `unable to load kubeconfig` → set `KUBECONFIG` env var trong `.mcp.json`
-- `Forbidden: cannot list pods` → ClusterRoleBinding RBAC issue
-- `Module not found` → npm version syntax sai (`@1.0` không phải `@1`)
+Xem [hướng dẫn MCP Codex](CODEX.md#mcp-day-2).
 
 ### Q: K8s MCP `Forbidden: cannot list pods` mặc dù đã apply RBAC
 
@@ -156,20 +139,12 @@ kubectl auth can-i get pods \
 # Nếu "no" → recreate ClusterRoleBinding
 ```
 
-### Q: `.mcp.json` `Bash` permission denied khi run npm
+### Q: MCP stdio không khởi động được
 
-Không cần Bash permission cho MCP. Cấu hình stdio:
+Dùng `command` là executable thật, `args` là mảng TOML. Kiểm tra quyền execute,
+PATH và các biến trong `env_vars`; không dùng cấu trúc JSON `mcpServers`.
+Xem mẫu `.codex/config.toml` trong [docs/CODEX.md](CODEX.md).
 
-```json
-{
-  "mcpServers": {
-    "kubernetes": {
-      "command": "npx",     // không phải "bash"
-      "args": ["-y", "kubernetes-mcp-server@1.0"]
-    }
-  }
-}
-```
 
 ---
 
@@ -199,7 +174,7 @@ aws dynamodb create-table \
 # Group findings
 checkov -d infra/ --output cli | grep "FAILED" | sort | uniq -c
 
-# Trong Claude Code
+# Trong Codex CLI
 > "Đây là 12 finding HIGH từ checkov. Group theo loại + sinh patch cho từng group:
    - CKV_AWS_16 (3 instances): RDS encryption
    - CKV_AWS_24 (2 instances): SG 0.0.0.0/0

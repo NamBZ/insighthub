@@ -16,7 +16,7 @@
 
 | Day | Việc làm trên InsightHub |
 |---|---|
-| 1 | Refactor: tách `ingestion-worker` + Redis queue. Viết `CLAUDE.md`. |
+| 1 | Refactor: tách `ingestion-worker` + Redis queue. Cập nhật `AGENTS.md`. |
 | 2 | Cấu hình MCP servers (4+). Debug qua MCP. |
 | 3 | AI sinh Terraform + GitHub Actions. Deploy lên K8s. |
 | 4 | Instrument Prometheus + anomaly detection + AI RCA. |
@@ -39,7 +39,7 @@ Kiểm tra máy bạn đã sẵn sàng. Mỗi item phải PASS:
 | 5 | Node.js 20+ | `node -v` |
 | 6 | Python 3.11+ | `python3 --version` |
 | 7 | Git 2.40+ | `git --version` |
-| 8 | Claude Code CLI | `claude --version` |
+| 8 | Codex CLI | `codex --version` |
 | 9 | (Day 3+) kubectl, helm, terraform, aws-cli | `kubectl version --client && helm version && terraform -version && aws --version` |
 | 10 | GitHub SSH key | `ssh -T git@github.com` |
 
@@ -47,13 +47,17 @@ Kiểm tra máy bạn đã sẵn sàng. Mỗi item phải PASS:
 ```bash
 # macOS
 brew install docker node@20 python@3.11 git kubectl helm terraform awscli
-npm install -g @anthropic-ai/claude-code
+npm install -g @openai/codex
+codex login
+codex login status
 
 # Linux (Debian/Ubuntu)
 # Follow each tool's official install guide
 ```
 
 ---
+
+Xem [docs/CODEX.md](docs/CODEX.md) để chọn đăng nhập ChatGPT/API key, cấu hình permissions và MCP.
 
 ## 2. Clone repo + setup môi trường
 
@@ -138,13 +142,13 @@ insighthub/
 │   └── verify-day-{1..7}.sh    # Verify artifact mỗi Day
 ├── docker-compose.yml          # v0 — 3 service
 ├── .env.example                # Template env vars
-├── .mcp.json.template          # Day 2 — bạn copy → .mcp.json
-└── CLAUDE.md                   # ⚠️ Template — Day 1 bạn hoàn thiện
+├── codex-config.toml.template   # Day 2 — merge → .codex/config.toml (xem docs/CODEX.md)
+└── AGENTS.md                   # Hướng dẫn Codex — cập nhật theo bài lab
 ```
 
 **3 file quan trọng nhất:**
 
-1. **`CLAUDE.md`** — "bộ não persistent" của AI agent. Day 1 bạn hoàn thiện 6 section.
+1. **`AGENTS.md`** — "bộ não persistent" của AI agent. Có sẵn 6 section; Day 1 cập nhật theo code sau refactor.
 2. **`api/app/services/ingestion.py`** — chứa logic ingest. Day 1 refactor target.
 3. **`docker-compose.yml`** — Day 1 thêm Redis + ingestion-worker → thành 5 service.
 
@@ -196,7 +200,7 @@ gh pr create --title "[Day 1] Refactor ingestion async + Redis queue" \
 Day 1 — <Your Name>
 
 ✓ Repo: https://github.com/<u>/insighthub
-✓ CLAUDE.md: <URL>
+✓ AGENTS.md: <URL>
 ✓ PR refactor: <URL>
 ✓ Prompt log: ai-prompts/day1.md
 ✓ Verify output:
@@ -282,22 +286,20 @@ EMBEDDING_PROVIDER=local # hash-based deterministic
 
 ## 7. Cost expectations
 
-InsightHub là **lab cá nhân** — cost ước tính per student trong 7 ngày:
+InsightHub là **lab cá nhân**. Tách chi phí coding agent và chi phí runtime:
 
-| Provider | Item | Cost ước (USD) |
-|---|---|---|
-| Anthropic | Claude Code (Sonnet 4.6) + RAG generation | $15-30 |
-| Anthropic | Embedding via Claude (nếu dùng) | ~$1 |
-| Voyage AI | Embedding (voyage-3.5) | ~$2 |
-| AWS (Day 3+) | RDS db.t3.small + ElastiCache + EKS namespace | $10-20 |
-| GitHub | Actions free tier | $0 |
-| Grafana Cloud | Free tier | $0 |
-| **TỔNG** |  | **$30-55** |
+| Thành phần | Cách theo dõi |
+|---|---|
+| Codex đăng nhập ChatGPT | Usage/giới hạn theo gói của tài khoản |
+| Codex dùng OpenAI API key | Usage và billing OpenAI theo model/token thực tế |
+| RAG generation + embedding | Billing riêng của Gemini/Anthropic/Voyage/OpenAI đã chọn |
+| AWS (Day 3+) | AWS Budgets, theo tài nguyên triển khai |
+| GitHub Actions / Grafana | Usage theo gói tài khoản |
 
-**Tip**:
-- Set Anthropic Console spend limit $50/month ngay từ Day 1.
-- Day 3 dùng `db.t3.small` single-AZ, single replica.
-- Day 6 setup LiteLLM gateway + budget cap để control.
+Không cộng một mức phí Codex cố định vào lab: cách đăng nhập và model quyết định
+chi phí. `/status` cho biết trạng thái phiên, không thay thế trang billing.
+Day 6 dùng gateway để giới hạn chi phí các request thực sự đi qua gateway.
+Xem [hướng dẫn Codex](docs/CODEX.md) cho đăng nhập, MCP và gateway.
 
 ---
 
@@ -311,7 +313,7 @@ InsightHub là **lab cá nhân** — cost ước tính per student trong 7 ngày
 | `pgvector extension not found` | `docker compose down -v` (xóa volume cũ) + `docker compose up` (init lại) |
 | Upload PDF lỗi extract | PDF có thể là image-only → cần OCR. Thử file .md/.txt trước. |
 | Chat answer "Không tìm thấy" | Embedding mode local kém — chuyển sang `voyage` với API key |
-| `claude` không chạy | `npm install -g @anthropic-ai/claude-code` + Node 20+; `claude login` |
+| `codex` không chạy | `npm install -g @openai/codex` + Node 20+; `codex login` |
 
 **Còn vướng?** Xem [`docs/STUDENT-FAQ.md`](docs/STUDENT-FAQ.md) hoặc hỏi Slack `#help`.
 
@@ -378,8 +380,8 @@ Trả lời ✅ trước khi đến Day 1:
 [ ] bash scripts/smoke-test.sh → 6 PASS / 0 FAIL
 [ ] Mở http://localhost:3000 → upload sample doc → hỏi câu hỏi → có answer
 [ ] Đã đọc docs/pre-reading/Day1-AI-Coding-Agents.md
-[ ] claude --version works + claude login OK
-[ ] Anthropic Console: spend limit $50/month đã set
+[ ] codex --version works + codex login status OK
+[ ] Đã kiểm tra usage/billing Codex theo tài khoản ChatGPT hoặc OpenAI API
 [ ] GitHub repo cá nhân tạo xong + add SSH key
 [ ] Slack workspace InsightHub Lab joined (#help, #day1-submissions...)
 ```

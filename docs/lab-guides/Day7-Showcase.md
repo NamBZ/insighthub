@@ -56,7 +56,7 @@ Lớp 15 người, không thể demo hết trong 2.5h. Nguyên tắc: **"Showcas
 
 | # | Artifact | Từ buổi |
 |---|---|---|
-| 1 | Code refactor + 1 feature, AI-augmented, có `CLAUDE.md` | Day 1 |
+| 1 | Code refactor + 1 feature, AI-augmented, có `AGENTS.md` | Day 1 |
 | 2 | Terraform module pass checkov | Day 3 |
 | 3 | CI/CD pipeline green | Day 3 |
 | 4 | Observability + anomaly alert + AI RCA | Day 4 |

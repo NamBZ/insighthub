@@ -10,8 +10,7 @@
 ### 1.1. Context window là gì
 
 Mọi LLM làm việc trong một "cửa sổ ngữ cảnh" (context window) — lượng văn bản
-tối đa model xử lý được trong một lượt. Claude Opus/Sonnet 4.x có context tới
-**1 triệu token** (beta). Nghe rất lớn, nhưng:
+tối đa model xử lý được trong một lượt. Giới hạn context phụ thuộc model và cấu hình phiên. Dù context lớn:
 
 - Codebase thật dễ dàng vượt 1M token.
 - Context càng đầy, model càng khó "chú ý" đúng chỗ (lost-in-the-middle).
@@ -22,9 +21,9 @@ tối đa model xử lý được trong một lượt. Claude Opus/Sonnet 4.x c�
 
 ### 1.2. Agent quản lý context thế nào
 
-Claude Code không nạp toàn bộ codebase. Nó:
+Codex CLI không nạp toàn bộ codebase. Nó:
 
-- Đọc `CLAUDE.md` (context bền vững, luôn có).
+- Đọc `AGENTS.md` (context bền vững, luôn có).
 - Đọc file theo nhu cầu (khi task cần).
 - Dùng subagent cho exploration (context riêng, không làm bẩn context chính).
 - Nén/tóm tắt context khi gần đầy (compaction).
@@ -39,20 +38,20 @@ Claude Code không nạp toàn bộ codebase. Nó:
 thời điểm, để agent làm việc chính xác và hiệu quả. Gồm:
 
 - **Cái gì đưa vào** context (file nào, tài liệu nào).
-- **Cái gì giữ lại lâu dài** (CLAUDE.md, skills).
+- **Cái gì giữ lại lâu dài** (AGENTS.md, skills).
 - **Cái gì tách riêng** (subagent cho task đọc nhiều file).
 
-### 2.2. Ba tầng context trong Claude Code
+### 2.2. Ba tầng context trong Codex CLI
 
 | Tầng | Nội dung | Vòng đời |
 |---|---|---|
-| **Bền vững** | `CLAUDE.md`, `.claude/rules/*.md` | Mọi phiên |
+| **Bền vững** | `AGENTS.md`, `AGENTS.md` trong thư mục con | Mọi phiên |
 | **Theo nhu cầu** | Skill (chỉ load khi description khớp task) | Khi liên quan |
 | **Tạm thời** | File đọc trong phiên, kết quả tool call | Trong phiên |
 
 **Progressive disclosure:** skill chỉ nạp khi cần — tài liệu tham khảo dài "gần
 như miễn phí" cho tới khi được dùng. Đây là lý do nên đưa workflow lặp lại vào
-*skill*, không nhồi vào CLAUDE.md.
+*skill*, không nhồi vào AGENTS.md.
 
 ---
 
@@ -88,50 +87,43 @@ Cả hai cùng có giúp agent hiểu ranh giới rõ ràng.
 
 ## 4. Token Economics — vì sao quan trọng
 
-### 4.1. Token = tiền
+### 4.1. Cách tính usage
 
-LLM tính phí theo token (input + output). Giá tham khảo 2026:
+Codex đăng nhập ChatGPT dùng giới hạn của gói; API key có billing theo model và
+usage. Kiểm tra giá và hạn mức thực tế của tài khoản thay vì dùng bảng giá cố định.
+`/status` hiển thị trạng thái phiên, không phải hóa đơn USD.
 
-| Model | Input (1M token) | Output (1M token) |
-|---|---|---|
-| Claude Haiku | rẻ nhất | rẻ nhất |
-| Claude Sonnet | ~$3 | ~$15 |
-| Claude Opus | ~$5 | ~$25 |
+### 4.2. Context vừa đủ
 
-Một phiên refactor có thể tốn vài chục nghìn → vài trăm nghìn token. Làm việc
-cẩu thả (nhồi cả codebase vào mỗi prompt) → cost tăng 10-100x.
-
-### 4.2. Vì sao CLI-first tiết kiệm token hơn
-
-Agent IDE-first (Cursor...) thường gửi nhiều "editor state" (file đang mở, tab,
-selection...). Agent CLI-first (Claude Code) gửi gọn hơn — chỉ những gì task cần.
-Thực tế: Claude Code dùng ít token hơn đáng kể cho cùng một task.
+Đưa file, lỗi và tiêu chí verify cụ thể vào prompt giúp giảm các lượt tìm kiếm thừa.
+Không có hệ số tiết kiệm token cố định giữa CLI và IDE cho mọi tác vụ.
 
 ### 4.3. Cache
 
-Claude Code dùng prompt caching — phần context không đổi (như CLAUDE.md) được
-cache, lần sau không tính phí đầy đủ. `/cost` hiển thị breakdown cache-hit.
+Context ổn định có thể giúp tận dụng prompt caching khi model/provider hỗ trợ.
+Mức giảm phí phụ thuộc provider và request thực tế; theo dõi usage để kiểm chứng.
 
 ### 4.4. Chiến lược cost-aware
 
 | Tình huống | Lựa chọn |
 |---|---|
-| Việc thường ngày (fix bug, viết test) | Sonnet |
-| Refactor lớn, reasoning sâu | Opus |
-| Subagent exploration, tìm file | Haiku |
-| Context lặp lại nhiều | Tận dụng cache — giữ CLAUDE.md ổn định |
+| Việc thường ngày | Model mặc định khả dụng trong `/model` |
+| Refactor lớn, reasoning sâu | Tăng reasoning effort hoặc chọn model phù hợp |
+| Tìm file, đọc code | Thu hẹp phạm vi trước khi tăng model |
+| Task mới | `/new`, giữ hướng dẫn chung trong AGENTS.md |
+
 
 ---
 
 ## 5. Implementation — quy trình một phiên làm việc
 
-### 5.1. Khởi động dự án mới với Claude Code
+### 5.1. Khởi động dự án mới với Codex CLI
 
 ```bash
 cd <project>
-claude
-> /init                          # sinh CLAUDE.md ban đầu
-# (chỉnh tay CLAUDE.md: thêm ràng buộc, cắt phần thừa)
+codex
+> /init                          # sinh AGENTS.md ban đầu
+# (chỉnh tay AGENTS.md: thêm ràng buộc, cắt phần thừa)
 ```
 
 ### 5.2. Một task điển hình
@@ -161,8 +153,8 @@ claude
 2. **Luôn yêu cầu plan trước khi sửa** với task không tầm thường.
 3. **Constraint-first** — ràng buộc đặt đầu prompt.
 4. **Verify bằng lệnh cụ thể**, không tin "trông có vẻ đúng".
-5. **Giữ CLAUDE.md ổn định** để tận dụng cache.
-6. **Theo dõi `/cost`** — biết mình đang tiêu bao nhiêu.
+5. **Giữ AGENTS.md ổn định** để tận dụng cache.
+6. **Theo dõi `/status` và usage/billing** theo cách đăng nhập.
 7. **Lưu lại prompt** đã dùng — vừa để tái sử dụng, vừa để chứng minh quy trình.
 
 ---
@@ -204,11 +196,11 @@ tiết kiệm 20 phút sửa tới sửa lui.
 2. Progressive disclosure của skill nghĩa là gì?
 3. Vì sao nên đặt ràng buộc ở đầu prompt (constraint-first)?
 4. Chi phí thật khi dùng AI agent nằm ở đâu?
-5. Khi nào chọn Haiku, khi nào chọn Opus?
+5. Khi nào cần tăng reasoning effort?
 
 ---
 
 ## Đọc thêm (tùy chọn)
 
 - Anthropic — "Effective context engineering for AI agents"
-- Claude Code docs — Costs & model selection
+- [OpenAI — Codex](https://developers.openai.com/codex)

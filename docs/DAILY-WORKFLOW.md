@@ -44,7 +44,7 @@ git commit -m "feat(day-N): <short description>
 
 <longer description if needed>
 
-AI-Augmented: Claude Code (Sonnet 4.6)
+AI-Augmented: Codex CLI (ghi model thực tế từ /status)
 Prompt log: ai-prompts/day{N}.md"
 
 # 3. Push branch
@@ -131,7 +131,7 @@ feat(ingestion): tách ingestion-worker + Redis queue
 - Preserve API contract (request/response shape)
 - All pytest tests pass
 
-AI-Augmented: Claude Code (Sonnet 4.6)
+AI-Augmented: Codex CLI (ghi model thực tế từ /status)
 Prompt log: ai-prompts/day1.md
 ```
 
@@ -142,7 +142,7 @@ fix(security): sanitize hidden Unicode in user input
 - Add unit test for injection patterns
 - Reduces Promptfoo HIGH findings 5 → 0
 
-AI-Augmented: Claude Code (Sonnet 4.6)
+AI-Augmented: Codex CLI (ghi model thực tế từ /status)
 ```
 
 ```
@@ -159,7 +159,7 @@ chore(deps): pin terraform-aws-modules to 20.0
 
 Examples:
 [Day 1] Refactor ingestion async + Redis queue
-[Day 2] Add .mcp.json with 4+ MCP servers
+[Day 2] Add sanitized codex-config.toml.example with 4+ MCP servers
 [Day 3] Terraform module + GitHub Actions pipeline
 [Day 4] Observability stack + anomaly rules + AI RCA
 [Day 5] ChatOps bot with MCP backend
@@ -185,9 +185,9 @@ Brief: what I was trying to accomplish today.
 
 ## Prompt 1 — <Title>
 
-**Tool**: Claude Code (Sonnet 4.6)
+**Tool**: Codex CLI (ghi model thực tế từ /status)
 **Time**: 2026-05-19 10:23 ICT
-**Cost**: $0.12 (per /cost)
+**Usage**: ghi số liệu và nguồn (ChatGPT usage hoặc OpenAI API billing)
 
 **Prompt**:
 ```
@@ -447,7 +447,7 @@ pre-commit install
 
 2. **Trong lab, follow mentor demo CHẶT.** Bạn có thể custom sau, không phải lúc demo.
 
-3. **`/cost` thường xuyên trong Claude Code session.** Cost vọt là warning sớm.
+3. **Kiểm tra `/status` và usage/billing thường xuyên.** Theo dõi hạn mức theo cách đăng nhập Codex.
 
 4. **AI prompt log: viết NGAY sau session.** Để 24h sau viết = quên.
 

@@ -28,7 +28,7 @@
 |---|---|---|
 | **Gen 1 — Autocomplete** | 2021-2023 | GitHub Copilot bản đầu. Gợi ý dòng/hàm tiếp theo. Người vẫn lái toàn bộ. |
 | **Gen 2 — Chat-assisted** | 2023-2024 | ChatGPT, Copilot Chat. Hỏi đáp, sinh đoạn code. Vẫn copy-paste thủ công. |
-| **Gen 3 — Agentic** | 2025-2026 | Claude Code, Cursor Agent, Codex. Agent **tự đọc codebase, sửa nhiều file, chạy lệnh, test, lặp lại**. |
+| **Gen 3 — Agentic** | 2025-2026 | Codex CLI, Cursor Agent, Aider. Agent **tự đọc codebase, sửa nhiều file, chạy lệnh, test, lặp lại**. |
 
 Sự khác biệt cốt lõi của Gen 3: agent có **vòng lặp tự chủ** (agentic loop) — nó không chỉ trả lời, nó *hành động* rồi *quan sát kết quả* rồi *hành động tiếp*.
 
@@ -92,14 +92,14 @@ Một coding agent hiện đại gồm các thành phần:
 
 | Thành phần | Vai trò |
 |---|---|
-| **Model (LLM)** | "Bộ não" suy luận. Claude Opus 4.7, GPT-5.5, Gemini 3.1... |
+| **Model (LLM)** | "Bộ não" suy luận; chọn model khả dụng bằng `/model` trong Codex. |
 | **Harness** | Lớp điều phối vòng lặp agentic, quản lý context, gọi tool. Đây là phần làm nên sự khác biệt giữa các công cụ. |
 | **Tools** | Khả năng hành động: đọc/ghi file, chạy shell, search code, gọi MCP server. |
 | **Context management** | Quyết định đưa gì vào context window (file nào, lịch sử nào). |
-| **Memory / Project context** | `CLAUDE.md`, `.cursorrules` — context bền vững giữa các phiên. |
+| **Memory / Project context** | `AGENTS.md`, `.cursorrules` — context bền vững giữa các phiên. |
 | **Permission / Safety layer** | Hỏi xác nhận trước hành động nguy hiểm, sandbox. |
 
-**Điểm quan trọng:** cùng một model (vd Claude Opus 4.7), nhưng *harness* khác nhau cho kết quả khác nhau. Benchmark Terminal-Bench 2.0: cùng model, harness Claude Code đạt 92.1%, harness khác thấp hơn nhiều. Harness = "tay nghề" của agent.
+**Điểm quan trọng:** model và công cụ thực thi cùng ảnh hưởng kết quả. Đánh giá agent bằng task, diff và test thực tế của dự án.
 
 ---
 
@@ -109,7 +109,7 @@ Một coding agent hiện đại gồm các thành phần:
 
 | Nhóm | Đại diện | Kiến trúc | Sweet spot |
 |---|---|---|---|
-| **CLI-first** | Claude Code, Aider, Codex CLI, Gemini CLI | Chạy trong terminal, truy cập trực tiếp filesystem/shell/git | DevOps workflow, refactor lớn, automation, đưa vào pipeline |
+| **CLI-first** | Codex CLI, Aider, Gemini CLI | Chạy trong terminal, truy cập trực tiếp filesystem/shell/git | DevOps workflow, refactor lớn, automation, đưa vào pipeline |
 | **IDE-first** | Cursor 3, Windsurf, Copilot | Tích hợp trong editor, inline + agent mode | Pair-programming, sửa nhanh, exploration |
 | **Cloud/async** | Devin, Codex Cloud, Cursor Cloud Agents | Chạy nền trên VM sandbox, giao task qua issue/PR | Task dài, chạy song song nhiều task, "giao việc rồi đi làm việc khác" |
 
@@ -117,20 +117,20 @@ Một coding agent hiện đại gồm các thành phần:
 
 | Công cụ | Mạnh nhất ở | Lưu ý |
 |---|---|---|
-| **Claude Code** | Refactor lớn (20+ file), debug phức tạp, context 1M token, terminal-native, MCP-centric | Lựa chọn chính của khóa học |
+| **Codex CLI** | Đọc/sửa code, chạy lệnh và test, hỗ trợ AGENTS.md và MCP | Lựa chọn chính của khóa học |
 | **Cursor 3** | IDE UX, Agents Window chạy nhiều agent song song | Tốt cho daily coding |
-| **OpenAI Codex** | Async delegation, cloud sandbox, tích hợp ChatGPT | "Giao task rồi quên" |
+| **Codex cloud** | Task chạy trong môi trường cloud | Review diff và kết quả kiểm tra trước khi nhận thay đổi |
 | **Aider** | Open-source, git-first, model-agnostic | Miễn phí, BYOK |
 
-### 4.3. Vì sao khóa học chọn Claude Code
+### 4.3. Vì sao khóa học chọn Codex CLI
 
 - **Terminal-native** — DevOps engineer sống trong terminal; agent ở đúng nơi làm việc.
 - **Scriptable** — gọi được trong CI/CD pipeline (sẽ dùng ở Day 3).
-- **`CLAUDE.md`** — context bền vững; agent "nhớ" kiến trúc dự án giữa các phiên.
+- **`AGENTS.md`** — context bền vững; agent "nhớ" kiến trúc dự án giữa các phiên.
 - **MCP-centric** — tích hợp sâu MCP, nền tảng cho Day 2.
-- **Token-efficient** — CLI không phải gửi toàn bộ editor state, tiết kiệm cost (~5.5x so với IDE-first cho cùng task).
+- **Context có kiểm soát** — giao phạm vi file và tiêu chí verify rõ để giảm các lượt xử lý thừa.
 
-> Lưu ý nghề nghiệp: không có công cụ "tốt nhất tuyệt đối". Senior dev 2026 thường dùng **2 công cụ song song** — vd Claude Code cho task khó + Cursor cho daily. Chọn theo *hình dạng công việc*.
+> Lưu ý nghề nghiệp: không có công cụ "tốt nhất tuyệt đối". Senior dev 2026 thường dùng **2 công cụ song song** — vd Codex CLI cho task khó + Cursor cho daily. Chọn theo *hình dạng công việc*.
 
 ---
 
@@ -146,7 +146,7 @@ Một coding agent hiện đại gồm các thành phần:
 
 - **Multi-file refactor** — sửa đồng bộ nhiều file, giữ nhất quán.
 - **Chạy & đọc lệnh** — tự chạy test, đọc kết quả, sửa tiếp.
-- **Project context** (`CLAUDE.md`) — agent đọc file này mỗi phiên: kiến trúc, quy ước, lệnh hay dùng, "forbidden patterns".
+- **Project context** (`AGENTS.md`) — agent đọc file này mỗi phiên: kiến trúc, quy ước, lệnh hay dùng, "forbidden patterns".
 
 ### 5.3. Nâng cao
 
@@ -169,12 +169,12 @@ Bài học: đừng tin điểm benchmark mù quáng. Benchmark mới hơn + ch�
 
 ## 6. Implementation — agent vận hành thế nào
 
-### 6.1. Một phiên Claude Code điển hình
+### 6.1. Một phiên Codex CLI điển hình
 
 ```
 $ cd my-project
-$ claude                    # khởi động agent trong thư mục dự án
-> /init                     # agent quét codebase, sinh CLAUDE.md
+$ codex                    # khởi động agent trong thư mục dự án
+> /init                     # agent quét codebase, sinh AGENTS.md
 > Refactor module X: ...     # giao task bằng natural language
   [agent đọc file liên quan]
   [agent trình bày PLAN]     # ← human REVIEW ở đây
@@ -184,20 +184,20 @@ $ claude                    # khởi động agent trong thư mục dự án
 > ...
 ```
 
-### 6.2. CLAUDE.md — context engineering
+### 6.2. AGENTS.md — context engineering
 
-`CLAUDE.md` ở thư mục gốc, agent đọc mỗi phiên. Nội dung tốt gồm:
+`AGENTS.md` ở thư mục gốc, agent đọc mỗi phiên. Nội dung tốt gồm:
 
 - **Kiến trúc** — các service, mối quan hệ.
 - **Quy ước** — code style, commit convention.
 - **Lệnh hay dùng** — build, test, deploy.
 - **Ràng buộc** — "không hardcode secret", "pin version X".
 
-Nguyên lý: **context tốt = agent chính xác hơn, hỏi lại ít hơn, ít hallucinate hơn**. Đầu tư vào `CLAUDE.md` là đầu tư có lãi.
+Nguyên lý: **context tốt = agent chính xác hơn, hỏi lại ít hơn, ít hallucinate hơn**. Đầu tư vào `AGENTS.md` là đầu tư có lãi.
 
 ### 6.3. BYOK & gateway
 
-Claude Code dùng Anthropic API mặc định, nhưng cấu hình được endpoint khác (qua biến môi trường). Team thường route traffic qua **LLM gateway** để tracking cost tập trung — sẽ học kỹ ở Day 6.
+Codex đăng nhập bằng ChatGPT hoặc OpenAI API key. Nếu dùng gateway, cấu hình custom model provider tương thích Responses API; xem [hướng dẫn Codex](../CODEX.md). Key trong `.env` của RAG không đăng nhập Codex.
 
 ---
 
@@ -230,12 +230,12 @@ Prompt rõ ràng → Agent đề xuất PLAN → Human REVIEW → Approve → Ag
 |---|---|
 | "Vibe-coding" — approve mọi thứ không đọc | Code chạy nhưng không ai hiểu, nợ kỹ thuật |
 | Prompt mơ hồ | Agent đoán sai ý định |
-| Không có `CLAUDE.md` | Agent lặp lại sai lầm, hỏi đi hỏi lại |
+| Không có `AGENTS.md` | Agent lặp lại sai lầm, hỏi đi hỏi lại |
 | Giao task quá lớn 1 lần | Agent lạc hướng, context tràn |
 
 ### 7.5. Token efficiency
 
-Token = tiền (Day 6). Mẹo: dùng `CLAUDE.md` để giảm context lặp lại; chia task vừa phải; dùng model phù hợp (không phải task nào cũng cần model mạnh nhất).
+Token = tiền (Day 6). Mẹo: dùng `AGENTS.md` để giảm context lặp lại; chia task vừa phải; dùng model phù hợp (không phải task nào cũng cần model mạnh nhất).
 
 ---
 
@@ -245,16 +245,18 @@ Token = tiền (Day 6). Mẹo: dùng `CLAUDE.md` để giảm context lặp lạ
 
 InsightHub v0 cố ý có điểm yếu kiến trúc: việc xử lý tài liệu (chunk + embed) chạy **đồng bộ** ngay trong API request handler. Hệ quả: upload file lớn → request bị block, có thể timeout; không scale worker độc lập; không có queue để observe.
 
-**Bài toán Day 1:** dùng Claude Code refactor — tách phần xử lý này thành service `ingestion-worker` riêng, đẩy job qua Redis queue (ARQ).
+**Bài toán Day 1:** dùng Codex CLI refactor — tách phần xử lý này thành service `ingestion-worker` riêng, đẩy job qua Redis queue (ARQ).
 
 **Vì sao đây là case study tốt:**
-- Đây là refactor *thật* trên codebase nhiều file — đúng sweet spot của Claude Code.
+- Đây là refactor *thật* trên codebase nhiều file — đúng sweet spot của Codex CLI.
 - Có ràng buộc rõ (giữ schema DB, tái sử dụng hàm `process_document`) — luyện viết prompt constraint-first.
 - Kết quả tạo ra kiến trúc async cần cho bài Observability (Day 4) — một refactor, hai mục đích.
 
-### 8.2. Bài học từ ngành — "Codex for volume, Claude for depth"
+### 8.2. Chọn cách chạy theo công việc
 
-Nhiều team 2026 dùng cả hai: agent cloud async (Codex/Devin) cho task khối lượng lớn nhưng đơn giản; Claude Code cho task khó cần hiểu sâu codebase. Đây là minh họa nguyên tắc *"match agent to workload"* — chọn công cụ theo hình dạng công việc, không theo hype.
+Dùng Codex CLI khi cần làm việc trực tiếp với repo và môi trường local. Với task
+độc lập, có thể chọn môi trường cloud phù hợp. Dù chạy ở đâu, yêu cầu rõ tiêu chí
+hoàn thành, review diff và kiểm tra kết quả trước khi merge.
 
 ---
 
@@ -265,7 +267,7 @@ Nhiều team 2026 dùng cả hai: agent cloud async (Codex/Devin) cho task khố
 - **Agentic loop** — vòng lặp perceive-reason-act-observe của agent.
 - **Harness** — lớp điều phối agent quanh model; quyết định "tay nghề".
 - **Context window** — lượng token tối đa model xử lý 1 lần.
-- **CLAUDE.md** — file context bền vững cho Claude Code.
+- **AGENTS.md** — file context bền vững cho Codex CLI.
 - **BYOK** — Bring Your Own Key.
 - **Hallucination** — model bịa thông tin không có thật.
 - **Subagent** — agent con tool-scope hẹp, do agent chính spawn.
@@ -279,7 +281,7 @@ Nhiều team 2026 dùng cả hai: agent cloud async (Codex/Devin) cho task khố
 
 1. Agentic loop gồm những bước nào?
 2. Tại sao cùng model nhưng harness khác cho kết quả khác?
-3. `CLAUDE.md` dùng để làm gì?
+3. `AGENTS.md` dùng để làm gì?
 4. Vì sao human review là bắt buộc?
 5. InsightHub v0 có điểm yếu kiến trúc gì, và Day 1 sẽ sửa thế nào?
 

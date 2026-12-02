@@ -52,7 +52,7 @@ check_cmd aws       "AWS CLI v2"
 echo
 
 echo "--- AI tools ---"
-check_cmd claude "Claude Code CLI"
+check_cmd codex "Codex CLI"
 echo
 
 echo "--- Optional ---"

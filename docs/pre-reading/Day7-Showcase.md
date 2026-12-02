@@ -50,8 +50,8 @@ Qua 6 ngày, InsightHub của bạn phải tích lũy đủ **7 artifact**:
 
 | # | Artifact | Từ buổi | Verify thế nào |
 |---|---|---|---|
-| 1 | Code refactor + 1 feature, AI-augmented, có `CLAUDE.md` | Day 1 | Repo có `ingestion-worker` tách riêng, `CLAUDE.md` hoàn chỉnh, 1 PR |
-| 2 | `.mcp.json` cấu hình 4+ MCP server | Day 2 | `claude mcp list` tất cả Connected |
+| 1 | Code refactor + 1 feature, AI-augmented, có `AGENTS.md` | Day 1 | Repo có `ingestion-worker` tách riêng, `AGENTS.md` hoàn chỉnh, 1 PR |
+| 2 | `codex-config.toml.example` đã làm sạch, 4+ MCP server | Day 2 | `codex mcp list --json` + `/mcp` và tool call read-only |
 | 3 | Terraform module pass checkov (no HIGH) | Day 3 | `checkov -d infra/` sạch |
 | 4 | CI/CD pipeline green | Day 3 | Workflow run thành công trên GitHub |
 | 5 | Observability + anomaly alert + AI RCA | Day 4 | Grafana dashboard RED, anomaly rule, 1 RCA report |
@@ -143,8 +143,8 @@ Nhìn lại toàn bộ khóa học qua lăng kính 3 trụ cột:
 Tự rà trước Day 7. Mỗi mục phải verify được:
 
 ```
-[ ] Artifact 1 — ingestion-worker tách riêng, CLAUDE.md đầy đủ, 1 PR
-[ ] Artifact 2 — .mcp.json 4+ server, claude mcp list OK
+[ ] Artifact 1 — ingestion-worker tách riêng, AGENTS.md đầy đủ, 1 PR
+[ ] Artifact 2 — codex-config.toml.example đã làm sạch, 4+ server, codex mcp list --json + tool call read-only OK
 [ ] Artifact 3 — checkov -d infra/ no HIGH
 [ ] Artifact 4 — CI/CD pipeline run green
 [ ] Artifact 5 — Grafana dashboard + anomaly rule + 1 RCA report

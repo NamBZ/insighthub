@@ -168,7 +168,7 @@ Khi AIOps trưởng thành, SRE chuyển từ *executor* sang *incident strategi
 |---|---|
 | **Rootly** | AI SRE chạy trong Slack, `/rootly catchup`, transcribe huddle, correlate GitHub PR + observability |
 | **incident.io** | AI SRE agent, autonomous triage, RCA, remediation với approval |
-| **PagerDuty SRE Agent** | Triage + fix trước khi page; thêm agent vào escalation policy như "virtual responder"; MCP integration với Cursor/Claude Code |
+| **PagerDuty SRE Agent** | Triage + fix trước khi page; thêm agent vào escalation policy như "virtual responder"; MCP integration với Cursor/Codex CLI |
 | **AWS DevOps Agent** | Topology intelligence, three-tier skills, cross-account; "Agent Space" cấu hình 1 lần, mọi SRE dùng chung |
 | **Onepane** | Agentic ITOps, deploy trong tenant khách — data không rời môi trường |
 

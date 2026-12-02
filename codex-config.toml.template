@@ -1,0 +1,33 @@
+# Template Day 2: đọc docs/CODEX.md trước khi dùng.
+# Merge vào .codex/config.toml, KHÔNG ghi đè cấu hình có sẵn.
+# Codex chỉ nạp cấu hình project sau khi bạn trust repo.
+# Chọn model qua /model theo quyền truy cập của tài khoản.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+# Bỏ comment sau khi điền package/version và đường dẫn thực tế.
+# Template chưa bật server nào; verify Day 2 phải FAIL cho tới khi hoàn thiện.
+# Pin phiên bản theo hướng dẫn của từng MCP server (không dùng @latest/@main).
+
+# [mcp_servers.filesystem]
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-filesystem@<PINNED_VERSION>", "/ABSOLUTE/PATH/TO/insighthub"]
+
+# [mcp_servers.docker]
+# command = "/ABSOLUTE/PATH/TO/PINNED/DOCKER_MCP_EXECUTABLE"
+# args = []
+
+# [mcp_servers.kubernetes]
+# command = "/ABSOLUTE/PATH/TO/PINNED/KUBERNETES_MCP_EXECUTABLE"
+# args = ["--read-only"]
+# env_vars = ["KUBECONFIG"]
+
+# [mcp_servers.prometheus]
+# command = "/ABSOLUTE/PATH/TO/PINNED/PROMETHEUS_MCP_EXECUTABLE"
+# args = []
+# Thêm env_vars theo tên biến mà implementation Prometheus MCP yêu cầu.
+# Không điền token trong env/http_headers; dùng env_vars/bearer_token_env_var.
