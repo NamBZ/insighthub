@@ -5,7 +5,9 @@
 
 set -u
 
-API="http://localhost:8000"
+API="${API_BASE_URL:-http://localhost:8000}"
+upload_body=$(mktemp)
+trap 'rm -f "$upload_body"' EXIT
 PASS=0
 FAIL=0
 
@@ -76,7 +78,7 @@ if curl -sf "$API/healthz" >/dev/null 2>&1; then
   if [ -f sample-docs/so-tay-van-hanh.md ]; then
     # Measure upload time
     START=$(date +%s%N)
-    HTTP_CODE=$(curl -s -o /tmp/upload.json -w "%{http_code}" -X POST "$API/documents" \
+    HTTP_CODE=$(curl -s -o "$upload_body" -w "%{http_code}" -X POST "$API/documents" \
       -F "file=@sample-docs/so-tay-van-hanh.md" 2>/dev/null || echo "000")
     END=$(date +%s%N)
     ELAPSED_MS=$(( (END - START) / 1000000 ))
@@ -90,7 +92,7 @@ if curl -sf "$API/healthz" >/dev/null 2>&1; then
     fi
 
     # Check status changes to ready async
-    DOC_ID=$(cat /tmp/upload.json | python3 -c "import sys,json; print(json.load(sys.stdin).get('id', ''))" 2>/dev/null)
+    DOC_ID=$(cat "$upload_body" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id', ''))" 2>/dev/null)
     if [ -n "$DOC_ID" ]; then
       echo "    Polling status of document $DOC_ID..."
       for i in 1 2 3 4 5 6; do
@@ -137,16 +139,15 @@ else
   ng "ai-prompts/day1.md không tồn tại"
 fi
 
-# Bonus: pytest
-echo "[7] Tests pass..."
-if command -v pytest >/dev/null 2>&1 && [ -d api/tests ]; then
-  if (cd api && pytest -q --tb=no 2>&1 | grep -q "passed"); then
-    ok "pytest pass"
+# Dùng đúng dependency của API và worker. Test có DB/Redis riêng chạy khi nghiệm thu.
+echo "[7] Tests ingestion..."
+if [ -d api/tests ]; then
+  if docker compose run --rm -T --no-deps -v "$PWD/api/tests:/app/tests:ro" ingestion-worker \
+      python -m unittest discover -s tests -q; then
+    ok "Test ingestion trong image worker"
   else
-    yellow "  [WARN] pytest có failure (kiểm tra trước commit)"
+    ng "Test ingestion thất bại hoặc image worker chưa build"
   fi
-else
-  yellow "  [SKIP] pytest không available hoặc không có tests/"
 fi
 
 echo

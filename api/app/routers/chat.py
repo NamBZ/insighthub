@@ -2,8 +2,10 @@
 InsightHub API — Chat router
 RAG query: retrieve → generate.
 """
+
 import logging
 import time
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -28,18 +30,24 @@ class ChatRequest(BaseModel):
 
 class Source(BaseModel):
     filename: str
-    similarity: float
+    similarity: float | None = Field(
+        description="Cosine similarity cao nhất giữa câu hỏi và các chunk của nguồn "
+        "trong kết quả top-k. Giá trị null khi không có điểm hợp lệ."
+    )
 
 
 class ChatResponse(BaseModel):
     answer: str
     sources: list[str]
-    contexts: list[dict]
+    source_details: list[Source] = Field(
+        description="Chi tiết nguồn theo thứ tự của sources."
+    )
+    contexts: list[dict[str, Any]]
     latency_ms: int
 
 
 @router.post("", response_model=ChatResponse)
-async def chat(req: ChatRequest):
+async def chat(req: ChatRequest) -> ChatResponse:
     start = time.perf_counter()
     with rag_query_latency.time():
         contexts = retrieve(req.question, top_k=req.top_k)
@@ -59,10 +67,23 @@ async def chat(req: ChatRequest):
     # Embedding token approx (1 query ~ số từ)
     embedding_tokens_total.inc(len(req.question.split()))
 
+    best_scores: dict[str, float] = {}
+    for chunk in contexts:
+        filename = chunk["source"]
+        score = chunk.get("similarity")
+        if score is not None and (
+            filename not in best_scores or score > best_scores[filename]
+        ):
+            best_scores[filename] = score
+
+    sources = result["sources"]
     latency_ms = int((time.perf_counter() - start) * 1000)
     return ChatResponse(
         answer=result["answer"],
-        sources=result["sources"],
+        sources=sources,
+        source_details=[
+            Source(filename=name, similarity=best_scores.get(name)) for name in sources
+        ],
         contexts=contexts,
         latency_ms=latency_ms,
     )

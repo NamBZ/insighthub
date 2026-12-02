@@ -14,7 +14,8 @@ export interface Document {
 export interface ChatResult {
   answer: string;
   sources: string[];
-  contexts: { source: string; similarity: number; chunk_text: string }[];
+  source_details?: { filename: string; similarity: number | null }[];
+  contexts: { source: string; similarity: number | null; chunk_text: string }[];
   latency_ms: number;
 }
 

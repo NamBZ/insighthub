@@ -52,7 +52,7 @@ def healthcheck() -> bool:
         return False
 
 
-def close_pool():
+def close_pool() -> None:
     global _pool
     if _pool is not None:
         _pool.close()

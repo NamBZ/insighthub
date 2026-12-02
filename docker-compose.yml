@@ -1,32 +1,36 @@
-# InsightHub — docker-compose v0
-#
-# ⚠️ ĐÂY LÀ v0 CỐ Ý: chỉ 3 service core (web + api + postgres).
-# - KHÔNG có redis
-# - KHÔNG có ingestion-worker
-# - api xử lý ingestion ĐỒNG BỘ
-#
-# Day 1: học viên refactor — thêm redis + ingestion-worker.
-# Khi đó dùng docker-compose.full.yml (đáp án trong reference-solutions).
-#
-# Chạy v0:                     docker compose up --build
-# Chạy v0 + Ollama on-prem:    docker compose --profile ollama up --build
-# Web:                         http://localhost:3000
-# API:                         http://localhost:8000/docs
+# InsightHub Day 1 — ingestion qua ARQ và Redis
+x-ingestion-env: &ingestion-env
+  DATABASE_URL: ${DATABASE_URL:?Cần đặt DATABASE_URL trong .env}
+  REDIS_URL: ${REDIS_URL:?Cần đặt REDIS_URL trong .env}
+  CHUNK_SIZE: ${CHUNK_SIZE:-800}
+  CHUNK_OVERLAP: ${CHUNK_OVERLAP:-100}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+  # ---- Embedding ----
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+  EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+  GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
+  VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+  VOYAGE_EMBEDDING_MODEL: ${VOYAGE_EMBEDDING_MODEL:-voyage-3.5}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+  OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-deepseek-r1:14b}
 
 services:
   postgres:
     image: pgvector/pgvector:0.8.2-pg16
     environment:
-      POSTGRES_USER: insighthub
-      POSTGRES_PASSWORD: insighthub
-      POSTGRES_DB: insighthub
+      POSTGRES_USER: ${POSTGRES_USER:-insighthub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-insighthub}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U insighthub" ]
+      test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -34,36 +38,53 @@ services:
   api:
     build: ./api
     environment:
-      DATABASE_URL: postgresql://insighthub:insighthub@postgres:5432/insighthub
+      <<: *ingestion-env
       # ---- LLM ----
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
       LLM_MODEL: ${LLM_MODEL:-}
       # Gemini (default)
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_CHAT_MODEL: ${GEMINI_CHAT_MODEL:-gemini-3-flash-preview}
       # Anthropic
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_CHAT_MODEL: ${ANTHROPIC_CHAT_MODEL:-claude-sonnet-4-6}
       # Ollama
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_CHAT_MODEL: ${OLLAMA_CHAT_MODEL:-deepseek-r1:14b}
 
-      # ---- Embedding ----
-      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
-      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-2}
-      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
-      VOYAGE_EMBEDDING_MODEL: ${VOYAGE_EMBEDDING_MODEL:-voyage-3.5}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
-      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-deepseek-r1:14b}
     ports:
       - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  ingestion-worker:
+    restart: unless-stopped
+    build:
+      context: ./ingestion-worker
+      additional_contexts:
+        api-runtime: service:api
+    environment:
+      <<: *ingestion-env
+      INGESTION_CONCURRENCY: ${INGESTION_CONCURRENCY:-2}
+      INGESTION_TIMEOUT_SECONDS: ${INGESTION_TIMEOUT_SECONDS:-540}
+      INGESTION_MAX_TRIES: ${INGESTION_MAX_TRIES:-3}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    stop_grace_period: 45s
 
   web:
     build: ./web
@@ -109,4 +130,5 @@ services:
 
 volumes:
   pgdata:
+  redisdata:
   ollama-data:

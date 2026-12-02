@@ -2,7 +2,10 @@
 InsightHub API — Retrieval service
 Vector similarity search trên pgvector dùng HNSW index + cosine distance.
 """
+
 import logging
+from math import isfinite
+from typing import Any
 
 from app.core.config import get_settings
 from app.core.db import get_conn
@@ -12,7 +15,7 @@ logger = logging.getLogger("insighthub.retrieval")
 settings = get_settings()
 
 
-def retrieve(question: str, top_k: int | None = None) -> list[dict]:
+def retrieve(question: str, top_k: int | None = None) -> list[dict[str, Any]]:
     """Embed câu hỏi → tìm top-k chunk gần nhất bằng cosine distance."""
     k = top_k or settings.retrieval_top_k
     query_vec = embed([question], input_type="query")[0]
@@ -41,7 +44,9 @@ def retrieve(question: str, top_k: int | None = None) -> list[dict]:
             "id": r[0],
             "chunk_text": r[1],
             "source": r[2],
-            "similarity": round(float(r[3]), 4),
+            "similarity": round(r[3], 4)
+            if r[3] is not None and isfinite(r[3])
+            else None,
         }
         for r in rows
     ]

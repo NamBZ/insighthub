@@ -1,60 +1,74 @@
-"""
-InsightHub API — Documents router
-Upload tài liệu và xem trạng thái.
+"""Upload tài liệu và xem trạng thái."""
 
-⚠️  Day 1 refactor: endpoint upload hiện gọi ingest ĐỒNG BỘ.
-Sau refactor sẽ: lưu metadata → enqueue ARQ job → trả về 202 ngay.
-"""
-import logging
+import asyncio
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
+from fastapi.responses import JSONResponse
+from psycopg import OperationalError
 
 from app.core.db import get_conn
-from app.core.metrics import documents_total, ingestion_errors_total
-from app.services.ingestion import ingest_document_sync
+from app.core.ingestion_queue import (
+    QueueUnavailable,
+    discard_queued_document,
+    enqueue_document,
+)
+from app.core.metrics import documents_total
+from app.services.document_state import (
+    create_pending_document,
+    document_state,
+    remove_document,
+)
 
-logger = logging.getLogger("insighthub.routers.documents")
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 ALLOWED_EXT = (".txt", ".md", ".pdf")
 MAX_SIZE_MB = 10
 
 
-@router.post("", status_code=201)
-async def upload_document(file: UploadFile):
+@router.post(
+    "",
+    status_code=202,
+    response_model=None,
+    responses={410: {"description": "Tài liệu đã bị xóa trong lúc tải lên"}},
+)
+async def upload_document(
+    file: UploadFile, request: Request
+) -> dict[str, object] | JSONResponse:
     if not file.filename or not file.filename.lower().endswith(ALLOWED_EXT):
         raise HTTPException(400, f"Chỉ chấp nhận: {', '.join(ALLOWED_EXT)}")
 
-    content = await file.read()
+    content = await file.read(MAX_SIZE_MB * 1024 * 1024 + 1)
     if len(content) > MAX_SIZE_MB * 1024 * 1024:
         raise HTTPException(413, f"File vượt quá {MAX_SIZE_MB}MB")
 
-    # Lưu metadata, trạng thái 'pending'
-    with get_conn() as conn:
-        row = conn.execute(
-            "INSERT INTO documents (filename, status) VALUES (%s, 'pending') RETURNING id",
-            (file.filename,),
-        ).fetchone()
-        document_id = row[0]
-
-    # ⚠️  ĐIỂM YẾU v0: ingest đồng bộ — request bị block tới khi xong.
-    # Day 1: thay bằng redis.enqueue_job("ingest", document_id, filename, content)
     try:
-        chunk_count = ingest_document_sync(document_id, file.filename, content)
-    except Exception as exc:  # noqa: BLE001
-        ingestion_errors_total.inc()
-        raise HTTPException(500, f"Ingestion thất bại: {exc}") from exc
+        document_id = await asyncio.to_thread(create_pending_document, file.filename)
+    except OperationalError as exc:
+        raise HTTPException(503, "Không thể xác nhận metadata tài liệu") from exc
+    try:
+        await enqueue_document(
+            request.app.state.redis, document_id, file.filename, content
+        )
+        # GET có thể thấy metadata và DELETE có thể chạy trước khi enqueue xong.
+        if await asyncio.to_thread(document_state, document_id) is None:
+            await discard_queued_document(request.app.state.redis, document_id)
+            raise HTTPException(410, "Tài liệu đã bị xóa trong lúc tải lên")
+    except (QueueUnavailable, OperationalError):
+        return JSONResponse(
+            status_code=503,
+            content={"id": document_id, "detail": "Chưa xác nhận được job ingestion"},
+        )
 
     return {
         "id": document_id,
         "filename": file.filename,
-        "status": "ready",
-        "chunk_count": chunk_count,
+        "status": "pending",
+        "chunk_count": 0,
     }
 
 
-@router.get("")
-async def list_documents():
+@router.get("", response_model=None)
+async def list_documents() -> list[dict[str, object]]:
     with get_conn() as conn:
         rows = conn.execute(
             "SELECT id, filename, status, chunk_count, created_at "
@@ -80,11 +94,22 @@ async def list_documents():
     ]
 
 
-@router.delete("/{document_id}", status_code=204)
-async def delete_document(document_id: int):
-    with get_conn() as conn:
-        result = conn.execute(
-            "DELETE FROM documents WHERE id = %s RETURNING id", (document_id,)
-        ).fetchone()
-    if result is None:
+@router.delete(
+    "/{document_id}",
+    status_code=204,
+    response_class=Response,
+    responses={
+        404: {"description": "Không tìm thấy tài liệu"},
+        503: {"description": "Chưa xác nhận được việc xóa trong database"},
+    },
+)
+async def delete_document(document_id: int, request: Request) -> Response:
+    """Xóa tài liệu và toàn bộ chunk, kể cả embedding của từng chunk."""
+    try:
+        deleted = await asyncio.to_thread(remove_document, document_id)
+    except OperationalError as exc:
+        raise HTTPException(503, "Chưa xác nhận được việc xóa tài liệu") from exc
+    if not deleted:
         raise HTTPException(404, "Không tìm thấy tài liệu")
+    await discard_queued_document(request.app.state.redis, document_id)
+    return Response(status_code=204)

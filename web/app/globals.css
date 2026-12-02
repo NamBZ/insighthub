@@ -61,6 +61,8 @@ header p {
 }
 
 .panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -78,6 +80,10 @@ textarea,
 button {
   font-family: inherit;
   font-size: 0.9rem;
+}
+
+input[type="file"] {
+  max-width: 100%;
 }
 
 textarea {
@@ -122,7 +128,24 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
   font-size: 0.85rem;
+}
+
+.doc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.delete-document {
+  background: transparent;
+  color: var(--err);
+  border: 1px solid currentColor;
+  margin: 0;
+  padding: 0.25rem 0.55rem;
 }
 
 .badge {
@@ -161,6 +184,10 @@ button:disabled {
   margin-top: 0.7rem;
   font-size: 0.78rem;
   color: var(--text-dim);
+}
+
+.sources ul {
+  list-style: none;
 }
 
 .meta {
