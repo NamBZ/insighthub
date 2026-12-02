@@ -66,8 +66,10 @@ Xem [docs/CODEX.md](docs/CODEX.md) để chọn đăng nhập ChatGPT/API key, c
 git clone <repo-url> insighthub
 cd insighthub
 
-# 2. Tạo .env từ template
-cp .env.example .env
+# 2. Tạo .env nếu chưa có
+cp -n .env.example .env
+# Điền POSTGRES_PASSWORD cho DB mới. Nếu dùng volume cũ, giữ nguyên
+# DATABASE_URL và dùng đúng tài khoản, mật khẩu đã khởi tạo volume.
 
 # (Tùy chọn) Mở .env và điền API key thật cho chất lượng tốt:
 #   ANTHROPIC_API_KEY=sk-ant-...
@@ -83,10 +85,10 @@ bash scripts/verify-setup.sh
 
 ---
 
-## 3. Chạy v0 lần đầu — Smoke test
+## 3. Chạy stack Day 1 và smoke test
 
 ```bash
-# Khởi động stack (3 service: web + api + postgres)
+# Khởi động web, api, postgres, redis và ingestion-worker
 docker compose up --build
 # → Lần đầu mất 3-5 phút build image. Lần sau nhanh hơn (cached layers).
 
@@ -125,7 +127,7 @@ insighthub/
 │   ├── app/services/           # ingestion, embeddings, llm, retrieval
 │   │   └── ingestion.py        # ⚠️ Day 1 refactor TARGET
 │   └── app/core/               # config, db, metrics
-├── 📦 ingestion-worker/        # ⚠️ TRỐNG — Day 1 bạn TẠO
+├── 📦 ingestion-worker/        # ARQ worker dùng chung pipeline với API
 ├── 📦 chatops-bot/             # ⚠️ Skeleton — Day 5 bạn hoàn thiện
 ├── 📦 infra/db/init.sql        # Postgres schema + pgvector + HNSW index
 ├── 📦 infra/                   # ⚠️ TRỐNG — Day 3 bạn sinh Terraform
@@ -138,9 +140,9 @@ insighthub/
 │   └── TRAINER-SETUP.md        # (cho trainer — bạn có thể bỏ qua)
 ├── scripts/
 │   ├── verify-setup.sh         # Check môi trường
-│   ├── smoke-test.sh           # Test v0 end-to-end
+│   ├── smoke-test.sh           # Test upload 202 → ready → chat
 │   └── verify-day-{1..7}.sh    # Verify artifact mỗi Day
-├── docker-compose.yml          # v0 — 3 service
+├── docker-compose.yml          # Day 1 — 5 service
 ├── .env.example                # Template env vars
 ├── codex-config.toml.template   # Day 2 — merge → .codex/config.toml (xem docs/CODEX.md)
 └── AGENTS.md                   # Hướng dẫn Codex — cập nhật theo bài lab
@@ -332,8 +334,24 @@ Xem [hướng dẫn Codex](docs/CODEX.md) cho đăng nhập, MCP và gateway.
 | `GET` | `/docs` | OpenAPI Swagger UI |
 | `POST` | `/documents` | Upload file (multipart) |
 | `GET` | `/documents` | List all documents |
-| `DELETE` | `/documents/{id}` | Delete document |
+| `DELETE` | `/documents/{id}` | Xóa tài liệu, chunk và embedding. Trả `204` khi thành công hoặc `404` khi tài liệu không tồn tại. |
 | `POST` | `/chat` | RAG query `{question, top_k?}` |
+
+Bạn có thể xóa cả tài liệu đang `pending`. Sau khi transaction xóa hoàn tất, các lượt chat mới sẽ không truy xuất được các chunk của tài liệu đó. Nội dung upload chỉ được giữ tạm trong job ARQ. Nếu Redis mất kết nối, payload còn lại sẽ được dọn khi worker nhận job hoặc khi payload hết TTL. Nếu tài liệu bị xóa ngay lúc upload đang enqueue, request upload có thể trả `410 Gone`.
+
+`POST /chat` trả `sources` là danh sách tên file. Trường `source_details` bổ sung điểm cosine similarity theo cùng thứ tự.
+
+```json
+{
+  "sources": ["guide.pdf", "notes.md"],
+  "source_details": [
+    {"filename": "guide.pdf", "similarity": 0.9237},
+    {"filename": "notes.md", "similarity": 0.0}
+  ]
+}
+```
+
+Ví dụ trên trích phần nguồn của response. Mỗi điểm là giá trị cao nhất trong các chunk được truy xuất mang cùng tên file, tính bằng `1 - cosine_distance`. Điểm có thể âm hoặc bằng 0. API trả `null` khi nguồn thiếu điểm hợp lệ. Chat hiển thị hai chữ số thập phân cho biết mức tương đồng giữa câu hỏi và nội dung nguồn.
 
 ### Web (Next.js, port 3000)
 
@@ -342,6 +360,7 @@ Xem [hướng dẫn Codex](docs/CODEX.md) cho đăng nhập, MCP và gateway.
 | `/` | Upload UI + Chat UI |
 | `/api/health` | Liveness probe |
 | `/api/documents` | Proxy → backend |
+| `/api/documents/{id}` | Proxy lệnh `DELETE` từ nút Xóa trong danh sách tài liệu |
 | `/api/proxy` | Generic proxy → backend |
 
 ### Database (Postgres, port 5432)
@@ -376,7 +395,7 @@ Trả lời ✅ trước khi đến Day 1:
 
 ```
 [ ] bash scripts/verify-setup.sh → all PASS
-[ ] docker compose up → 3 service Running
+[ ] docker compose up → 5 service Running
 [ ] bash scripts/smoke-test.sh → 6 PASS / 0 FAIL
 [ ] Mở http://localhost:3000 → upload sample doc → hỏi câu hỏi → có answer
 [ ] Đã đọc docs/pre-reading/Day1-AI-Coding-Agents.md
