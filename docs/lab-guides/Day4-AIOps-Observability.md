@@ -99,7 +99,7 @@ InsightHub đã expose sẵn (file `api/app/core/metrics.py`):
 
 InsightHub đã có `/metrics`. Cần cấu hình Prometheus scrape nó.
 
-Prompt cho Claude Code:
+Prompt cho Codex CLI:
 
 ```
 Tạo ServiceMonitor (hoặc scrape config) trong observability/ để
@@ -149,7 +149,7 @@ Trainer inject 1 lỗi vào InsightHub, ví dụ:
 - Ingestion queue dồn (dừng worker)
 - Error burst (đổi DATABASE_URL sai)
 
-Học viên dùng Claude Code (với Prometheus MCP từ Day 2):
+Học viên dùng Codex CLI (với Prometheus MCP từ Day 2):
 
 ```
 InsightHub đang có bất thường. Query Prometheus, phân tích các metric
@@ -157,7 +157,7 @@ RED, xác định service nào bị ảnh hưởng và nguyên nhân gốc.
 Viết RCA report ngắn: triệu chứng, metric chứng minh, nguyên nhân, đề xuất fix.
 ```
 
-Quan sát Claude correlate metrics → ra RCA.
+Quan sát Codex correlate metrics → ra RCA.
 
 ---
 

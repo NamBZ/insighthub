@@ -25,7 +25,7 @@ vai trò: từ **người thực thi** sang **người điều phối** (orchest
 | Thuật ngữ | Nghĩa |
 |---|---|
 | **AI-assisted** | AI gợi ý, người vẫn làm chính (Copilot autocomplete) |
-| **AI-augmented** | AI làm phần lớn công việc, người review (Claude Code refactor) |
+| **AI-augmented** | AI làm phần lớn công việc, người review (Codex CLI refactor) |
 | **AI-native** | Quy trình được thiết kế quanh AI agent ngay từ đầu |
 
 Mục tiêu của module: đưa học viên từ *AI-assisted* lên *AI-augmented*, và hiểu
@@ -62,86 +62,73 @@ Khác với autocomplete (chỉ đoán dòng tiếp theo), agent chạy **vòng 
 | Nhóm | Đại diện | Cơ chế | Điểm mạnh | Điểm yếu |
 |---|---|---|---|---|
 | **IDE-first** | Cursor, Windsurf | Tích hợp trong editor | Trực quan, vòng lặp nhanh khi đang code | Tốn token (gửi nhiều editor state) |
-| **CLI-first** | Claude Code, Aider, Codex CLI | Chạy trong terminal | Scriptable, đưa vào pipeline được, token-efficient | Không có giao diện trực quan |
+| **CLI-first** | Codex CLI, Aider, Gemini CLI | Chạy trong terminal | Scriptable, đưa vào pipeline được, token-efficient | Không có giao diện trực quan |
 | **Cloud / async** | Devin, Codex Cloud | Chạy nền trên cloud | Task dài, chạy song song | Khó kiểm soát realtime |
 
-**Vì sao khóa học chọn CLI-first (Claude Code):**
+**Vì sao khóa học chọn CLI-first (Codex CLI):**
 
 1. Kỹ sư DevOps làm việc chính trong terminal.
 2. CLI scriptable → nhúng được vào CI/CD (sẽ dùng ở Day 3).
 3. Token-efficient → quan trọng khi tính cost (Day 6).
-4. Hỗ trợ chế độ non-interactive (`claude -p "..."`) cho automation.
+4. Hỗ trợ chế độ non-interactive (`codex exec "..."`) cho automation.
 
-### 2.3. Core components của Claude Code
+### 2.3. Core components của Codex CLI
 
-Claude Code không chỉ là "chat trong terminal". Nó là một nền tảng có 5 hệ thống:
+Codex CLI không chỉ là "chat trong terminal". Nó là một nền tảng có 5 hệ thống:
 
 | Component | Vai trò |
 |---|---|
 | **Agentic loop** | Vòng lặp quan sát-suy nghĩ-hành động |
-| **CLAUDE.md** | "Bộ nhớ dự án" — context bền vững giữa các phiên |
+| **AGENTS.md** | "Bộ nhớ dự án" — context bền vững giữa các phiên |
 | **Tools & permissions** | Quyền chỉnh file, chạy lệnh — có kiểm soát |
 | **MCP** | Kết nối tool/data bên ngoài (Day 2) |
-| **Subagents & Hooks** | Mở rộng — agent con + tự động hóa lifecycle |
+| **Skills & CI** | Workflow tái sử dụng + kiểm tra tự động |
 
 ---
 
 ## 3. Features chính
 
-### 3.1. CLAUDE.md — bộ nhớ dự án
+### 3.1. AGENTS.md — bộ nhớ dự án
 
-Claude Code đọc `CLAUDE.md` ở thư mục gốc mỗi phiên làm việc. File này chứa
+Codex CLI đọc `AGENTS.md` ở thư mục gốc mỗi phiên làm việc. File này chứa
 kiến thức về dự án mà agent cần biết: kiến trúc, quy ước code, lệnh hay dùng,
 ràng buộc kỹ thuật.
 
-**Nguyên tắc viết CLAUDE.md đúng (theo Anthropic + cộng đồng 2026):**
+**Nguyên tắc viết AGENTS.md đúng (quy ước của bài lab):**
 
-- **Chạy `/init` trước** — để Claude Code tự quét codebase, sinh bản nháp. Đừng
+- **Chạy `/init` trước** — để Codex CLI tự quét codebase, sinh bản nháp. Đừng
   viết từ con số 0, bạn sẽ quên nhiều thứ.
-- **Giữ ngắn — dưới ~150-200 dòng.** Quá dài thì agent "bỏ qua nửa file" vì các
-  quy tắc quan trọng bị chìm trong nhiễu. Claude theo sát đáng tin khoảng 150
-  instruction.
+- **Giữ ngắn — dưới ~150-200 dòng.** Đây là quy ước lab; hướng dẫn dài nên tách theo thư mục hoặc dẫn chiếu tài liệu.
 - **WHAT / WHY / HOW** — mô tả dự án làm gì, vì sao quyết định kỹ thuật, làm thế nào.
-- **Mỗi dòng phải "đáng giá"** — nếu Claude vốn đã làm đúng mà không cần dòng đó,
+- **Mỗi dòng phải "đáng giá"** — nếu Codex vốn đã làm đúng mà không cần dòng đó,
   hãy xóa.
 
 ### 3.2. Chế độ chạy
 
 ```bash
-claude                    # interactive — phiên hội thoại
-claude -p "Explain this"  # non-interactive — one-off, cho script/CI
-claude -p "..." --output-format json   # output có cấu trúc, parse được
+codex                    # interactive — phiên hội thoại
+codex exec "Explain this"  # non-interactive — one-off, cho script/CI
+codex exec "..." --json   # JSONL event stream
 ```
 
-### 3.3. Model tiers
+### 3.3. Model và reasoning effort
 
-| Model | Dùng khi |
-|---|---|
-| **Opus** | Reasoning phức tạp, refactor lớn, kiến trúc |
-| **Sonnet** | Workhorse hằng ngày — implement, fix bug, viết test, review |
-| **Haiku** | Nhanh, rẻ (~5x rẻ hơn Opus) — exploration, subagent đơn giản |
+Dùng `/model` để chọn model và reasoning effort mà tài khoản hỗ trợ.
+Task thường ngày bắt đầu với mặc định; tăng effort cho vấn đề khó, đo chất lượng
+và usage trước khi chọn. Không dùng tên tier của provider khác cho Codex.
 
-Nguyên tắc cost-aware: dùng Sonnet cho phần lớn việc, Opus khi thực sự cần
-reasoning sâu, Haiku cho subagent exploration.
+### 3.4. Skills và công việc độc lập
 
-### 3.4. Subagents (nâng cao — sẽ dùng dần)
+Workflow lặp lại có thể đóng gói thành skill với `SKILL.md` trong `.agents/skills/`.
+`AGENTS.md` giữ hướng dẫn chung; skill chứa quy trình cụ thể. Khi muốn chia việc
+cho nhiều agent, yêu cầu rõ phạm vi và tránh cùng sửa một file.
 
-Subagent là một agent con, chạy trong **context riêng biệt**, với **tool scope
-hẹp**. Định nghĩa trong `.claude/agents/`. Dùng khi:
+### 3.5. Kiểm tra bắt buộc
 
-- Task cần đọc nhiều file mà không muốn làm "bẩn" context chính.
-- Cần chuyên môn hóa: 1 subagent chỉ review security, 1 subagent chỉ chạy test.
+`AGENTS.md` hướng dẫn hành vi; sandbox, approvals và CI mới thực thi các ràng buộc
+kỹ thuật. Chạy lint/test/security checks trong script hoặc CI để kết quả có thể
+kiểm chứng. Cấu hình mở rộng theo [docs/CODEX.md](../../CODEX.md).
 
-Subagent scope càng hẹp → càng tập trung và đáng tin.
-
-### 3.5. Hooks (nâng cao)
-
-Hook là script chạy khi có sự kiện (PreToolUse, PostToolUse, UserPromptSubmit...).
-Khác với CLAUDE.md (advisory — agent theo ~70%), hook là **deterministic** —
-chạy chắc chắn, không hallucinate. Dùng cho: chặn lệnh nguy hiểm, chạy lint/test
-tự động, ghi audit mọi tool call.
-
-> **Quy tắc:** Bất cứ thứ gì *phải luôn luôn xảy ra* → dùng hook, không dùng prompt.
 
 ---
 
@@ -154,7 +141,7 @@ Cách làm việc với agent ở mức production (không phải "vibe coding")
 ```
 Research → Plan → Execute → Review → Ship
    │         │       │         │        │
- đọc hiểu   lập kế   agent    Claude   PR +
+ đọc hiểu   lập kế   agent    Codex   PR +
  codebase   hoạch    chạy     khác     CI review
                               review
 ```
@@ -187,21 +174,21 @@ review một junior developer.
 
 ## 5. Best Practices
 
-1. **`/init` rồi mới chỉnh tay CLAUDE.md** — không viết từ đầu.
-2. **CLAUDE.md ngắn, mỗi dòng đáng giá** — dài thì bị bỏ qua.
+1. **`/init` rồi mới chỉnh tay AGENTS.md** — không viết từ đầu.
+2. **AGENTS.md ngắn, mỗi dòng đáng giá** — dài thì bị bỏ qua.
 3. **Verify mọi thứ** — agent tạo code "trông hợp lý" nhưng có thể không xử lý
    edge case. Không verify được thì không ship.
 4. **Scope hẹp khi cho agent "investigate"** — nếu không, agent đọc hàng trăm
    file làm đầy context. Dùng subagent cho exploration.
 5. **Đừng micromanage** — "paste cái bug, nói fix, đừng chỉ đạo cách làm".
-6. **Hook cho thứ bắt buộc** — lint, test, security, audit.
+6. **CI cho thứ bắt buộc** — lint, test, security, audit.
 7. **Lưu prompt log** — để chứng minh quá trình AI-augmented (cần cho Day 7).
 
 ### Anti-patterns cần tránh
 
 | Anti-pattern | Hậu quả | Cách sửa |
 |---|---|---|
-| CLAUDE.md quá dài | Agent bỏ qua nửa file | Cắt gọn, chuyển rule thành hook |
+| AGENTS.md quá dài | Agent bỏ qua nửa file | Cắt gọn, chuyển kiểm tra bắt buộc vào CI |
 | Trust-then-ship | Code lỗi edge case lọt production | Luôn có test/script verify |
 | Infinite exploration | Agent đọc hàng trăm file, đầy context | Scope hẹp, dùng subagent |
 | Vibe coding vào prod | Không kiểm soát chất lượng | Theo vòng Research→Plan→Execute→Review→Ship |
@@ -240,14 +227,14 @@ Bạn nên trả lời được:
 
 1. Phân biệt AI-assisted, AI-augmented, AI-native.
 2. Vì sao khóa học chọn CLI-first agent thay vì IDE-first?
-3. CLAUDE.md dùng để làm gì? Vì sao không nên viết dài?
+3. AGENTS.md dùng để làm gì? Vì sao không nên viết dài?
 4. Vòng lặp Research → Plan → Execute → Review → Ship gồm gì?
-5. Khi nào dùng hook thay vì viết quy tắc vào CLAUDE.md?
+5. Khi nào dùng CI thay vì chỉ viết quy tắc vào AGENTS.md?
 
 ---
 
 ## Đọc thêm (tùy chọn)
 
 - Anthropic — "Building effective AI agents" (engineering blog)
-- Anthropic — Claude Code best practices (docs chính thức)
+- [OpenAI — Codex best practices](https://developers.openai.com/codex/learn/best-practices)
 - Anthropic — "Effective context engineering for AI agents"

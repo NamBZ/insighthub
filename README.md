@@ -51,7 +51,7 @@ web → api → (enqueue) → redis → ingestion-worker → postgres (pgvector)
 ## Yêu cầu
 
 Chạy `bash scripts/verify-setup.sh` để kiểm tra. Tóm tắt: Docker, Node.js 20+,
-Python 3.11+, Git, kubectl, Helm, Terraform, AWS CLI, Claude Code.
+Python 3.11+, Git, kubectl, Helm, Terraform, AWS CLI, Codex CLI. Xem [hướng dẫn Codex](docs/CODEX.md) để cài đặt, đăng nhập và cấu hình MCP.
 
 ---
 
@@ -132,8 +132,8 @@ insighthub/
 ├── GETTING_STARTED.md    # 👉 Onboarding student — START HERE
 ├── docker-compose.yml    # v0 — 3 service
 ├── .env.example
-├── .mcp.json.template    # (Day 2) cấu hình MCP servers
-└── CLAUDE.md.template    # (Day 1) bộ nhớ dự án cho Claude Code
+├── codex-config.toml.template    # (Day 2) cấu hình MCP servers
+└── AGENTS.md    # hướng dẫn dự án cho Codex
 ```
 
 ---
@@ -142,8 +142,8 @@ insighthub/
 
 | Day | Chủ đề | Việc làm trên InsightHub |
 |---|---|---|
-| 1 | AI Coding Agents | Refactor: tách `ingestion-worker` + Redis. Viết `CLAUDE.md`. |
-| 2 | MCP | Dockerize đủ 5 service. Cấu hình `.mcp.json` (4+ servers). |
+| 1 | AI Coding Agents | Refactor: tách `ingestion-worker` + Redis. Cập nhật `AGENTS.md`. |
+| 2 | MCP | Dockerize đủ 5 service. Cấu hình `.codex/config.toml` (4+ servers). |
 | 3 | AI IaC + Pipeline | Sinh Terraform (EKS+RDS+ElastiCache) + CI/CD. Deploy lên K8s. |
 | 4 | AIOps | Instrument Prometheus. Anomaly detection. AI RCA. |
 | 5 | ChatOps | Xây Slack bot trả lời câu hỏi vận hành InsightHub. |

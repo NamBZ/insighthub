@@ -48,7 +48,7 @@ vận hành chuyển từ **ghi nhớ cú pháp** sang **đối thoại có ch�
 
 ```
 ┌─────────────────────────────────┐
-│  HOST  (Claude Code, Cursor...)  │
+│  HOST  (Codex CLI, Cursor...)  │
 │  ┌─────────┐  ┌─────────┐        │
 │  │ Client  │  │ Client  │  ...   │   mỗi client kết nối 1-1 với 1 server
 │  └────┬────┘  └────┬────┘        │
@@ -62,7 +62,7 @@ vận hành chuyển từ **ghi nhớ cú pháp** sang **đối thoại có ch�
 
 | Thành phần | Vai trò | Ví dụ |
 |---|---|---|
-| **Host** | Ứng dụng AI chứa agent | Claude Code, Claude Desktop, Cursor |
+| **Host** | Ứng dụng AI chứa agent | Codex CLI, Cursor |
 | **Client** | Kết nối 1-1 với một server; nằm trong host | (host quản lý, ẩn với người dùng) |
 | **Server** | Chương trình expose tool/resource cho agent | kubernetes-mcp-server, docker MCP |
 
@@ -116,7 +116,7 @@ Với DevOps, **Tools** là primitive dùng nhiều nhất.
 
 | Server | Ngôn ngữ | Đặc điểm |
 |---|---|---|
-| `containers/kubernetes-mcp-server` | Go | Đầy đủ nhất: `--read-only`, secrets masking, OpenTelemetry, prompt `/k8s-diagnose`. Hỗ trợ Claude Code, Desktop, Cursor, Codex, Gemini CLI |
+| `containers/kubernetes-mcp-server` | Go | Đầy đủ nhất: `--read-only`, secrets masking, OpenTelemetry, prompt `/k8s-diagnose`. Hỗ trợ các client MCP như Codex CLI, Cursor, Gemini CLI |
 | `Flux159/mcp-server-kubernetes` | TypeScript | Phổ biến, có pod cleanup utilities, non-destructive mode |
 | `Blankcut/kubernetes-mcp-server` | — | Hướng GitOps, tích hợp ArgoCD/GitLab |
 
@@ -130,36 +130,30 @@ Node.js version, Python dependency, credentials plaintext cho từng server.
 
 ---
 
-## 4. Implementation — cấu hình MCP cho Claude Code
+## 4. Implementation — cấu hình MCP cho Codex CLI
 
 ### 4.1. Thêm MCP server
 
-Claude Code dùng lệnh `claude mcp add` (đơn giản) hoặc `claude mcp add-json`
-(cần cấu hình env phức tạp).
+Codex dùng `[mcp_servers.<name>]` trong `.codex/config.toml` cho repo đã trust.
+`codex mcp add <name> -- <command> ...` thêm cấu hình user. Dùng `--env KEY=value`
+cho giá trị không chứa secret; dùng `env_vars` trong TOML để truyền secret từ môi trường.
+Xem hướng dẫn và template tại [docs/CODEX.md](../../CODEX.md#mcp-day-2).
+
+### 4.2. Kiểm tra cấu hình và kết nối
 
 ```bash
-# Đơn giản
-claude mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem "$(pwd)"
-
-# Có env (vd Kubernetes read-only với kubeconfig riêng)
-claude mcp add-json kubernetes-mcp-server \
-  '{"command":"npx","args":["-y","kubernetes-mcp-server@latest","--read-only"],
-    "env":{"KUBECONFIG":"'${HOME}'/.kube/mcp-viewer.kubeconfig"}}' \
-  -s user
+codex mcp list --json
+codex
 ```
 
-### 4.2. Kiểm tra kết nối
+Danh sách trên không probe kết nối. Trong phiên Codex, dùng `/mcp` và gọi thử tool
+read-only của từng server; lưu kết quả vào debug log.
 
-```bash
-claude mcp list
-# kubernetes-mcp-server: ... - ✓ Connected
-```
+### 4.3. Chia sẻ cấu hình TOML
 
-### 4.3. File `.mcp.json`
-
-`.mcp.json` ở thư mục dự án lưu cấu hình MCP — cho phép **chia sẻ với team** qua
-Git. Lưu ý: commit **cấu trúc**, KHÔNG commit credentials. Credentials để ở biến
-môi trường.
+Merge `codex-config.toml.template` vào `.codex/config.toml` cục bộ. Khi nộp bài,
+commit bản đã loại secrets `codex-config.toml.example`; cấu hình cục bộ được ignore.
+Không dùng JSON `mcpServers`, không để credentials trong Git.
 
 ### 4.4. Roadmap 2026
 
@@ -171,12 +165,12 @@ registry. Spec base hiện tại: 2025-11-25.
 ## 5. Best Practices
 
 1. **Ưu tiên stdio** cho DevOps local — credentials không rời máy.
-2. **Pin version** trong `.mcp.json` (`@latest` có thể break giữa khóa).
+2. **Pin version** trong `.codex/config.toml` (`@latest` có thể break giữa khóa).
 3. **Allow-list cho Filesystem** — chỉ cấp đúng thư mục cần, không cấp `/`.
 4. **Dùng cờ `--read-only`** khi server hỗ trợ (Kubernetes).
 5. **Một server — một mục đích** — đừng gộp quyền.
-6. **`.mcp.json` commit cấu trúc, không commit secret.**
-7. **Verify `claude mcp list`** trước khi bắt đầu làm việc.
+6. **Commit `codex-config.toml.example` đã làm sạch; không commit secret.**
+7. **Verify `codex mcp list --json` và tool call qua `/mcp`** trước khi bắt đầu làm việc.
 
 ---
 
@@ -218,7 +212,7 @@ Security (Day 6) quan trọng: khi agent hành động được, rủi ro cũng 
 2. Ba thành phần Host / Client / Server làm gì?
 3. Vì sao khóa học chọn stdio thay vì HTTP transport?
 4. Primitive nào của MCP được DevOps dùng nhiều nhất?
-5. `.mcp.json` nên commit gì và KHÔNG commit gì?
+5. `.codex/config.toml` nên commit gì và KHÔNG commit gì?
 
 ---
 

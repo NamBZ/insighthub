@@ -9,7 +9,7 @@ InsightHub API — Ingestion service
   - Không retry / không theo dõi trạng thái job
   - Không có queue depth metric để observe (Day 4)
 
-Bài tập Day 1: dùng Claude Code refactor — tách logic này thành
+Bài tập Day 1: dùng Codex CLI refactor — tách logic này thành
 service 'ingestion-worker' riêng, đẩy job qua Redis queue (ARQ).
 API chỉ nhận file, lưu metadata, enqueue job, trả về ngay.
 

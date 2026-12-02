@@ -80,8 +80,8 @@ Day N artifact **PHẢI** build trên Day N-1:
 
 | Day | Topic | Artifact chính | Rubric Dimension |
 |---|---|---|---|
-| 1 | AI Coding Agents | Repo + CLAUDE.md + PR refactor + ingestion-worker tách | AI-Augmented Code Quality (12%) |
-| 2 | MCP Protocol | `.mcp.json` 4+ servers + debug session log | (foundation cho Dim 1, 4, 5) |
+| 1 | AI Coding Agents | Repo + AGENTS.md + PR refactor + ingestion-worker tách | AI-Augmented Code Quality (12%) |
+| 2 | MCP Protocol | `codex-config.toml.example` đã làm sạch + 4+ servers + debug log | (foundation cho Dim 1, 4, 5) |
 | 3 | AI IaC & Pipeline | Terraform module + GitHub Actions + InsightHub LIVE | IaC by AI (13%) + CI/CD by AI (13%) |
 | 4 | AIOps + MLOps Overview | Grafana dashboard + anomaly + AI RCA + MLOps notes | Observability & AIOps (13%) |
 | 5 | ChatOps Bot | Slack bot live + audit log | ChatOps Bot (12%) |
@@ -162,8 +162,8 @@ Managed services (provisioned bằng Terraform):
 ```
 insighthub/
 ├── README.md                       # Project overview
-├── CLAUDE.md                       # ← Bạn viết Day 1 (6 sections)
-├── .mcp.json                       # ← Bạn config Day 2 (4+ servers)
+├── AGENTS.md                       # ← Bạn viết Day 1 (6 sections)
+├── .codex/config.toml                       # ← Bạn config Day 2 (4+ servers)
 ├── docker-compose.yml              # v0: 3 service; v1: 5 service
 ├── .env.example                    # Template env vars
 ├── .gitignore
@@ -337,7 +337,7 @@ File `ai-prompts/day{N}.md` chứa ít nhất 3 prompts đã dùng:
 
 ## Prompt 1 — Refactor ingestion async
 
-**Tool**: Claude Code (Sonnet 4.6)
+**Tool**: Codex CLI (ghi model thực tế từ /status)
 **Time**: 2026-05-19 10:23
 
 **Prompt**:
@@ -411,12 +411,12 @@ Resubmit deadline (if applicable): <date>
 **Đã có trước Day 1 (pre-class):**
 - ✅ InsightHub v0 clone, `docker-compose up` chạy 3 service (web, api, postgres).
 - ✅ Upload sample doc + chat hoạt động (ingest sync, có thể chậm).
-- ✅ Claude Code CLI installed + BYOK Anthropic Console.
+- ✅ Codex CLI installed + `codex login status` thành công (ChatGPT hoặc OpenAI API key).
 - ✅ Đã đọc pre-reading Day 1.
 
 **Sẽ làm Day 1:**
-1. Khởi tạo `CLAUDE.md` 6-section.
-2. Dùng Claude Code đọc hiểu codebase.
+1. Khởi tạo `AGENTS.md` 6-section.
+2. Dùng Codex CLI đọc hiểu codebase.
 3. **REFACTOR**: tách ingestion sync → `ingestion-worker/` + Redis queue (ARQ).
 4. Thêm **1 feature mới** AI-augmented.
 5. Lưu **AI prompt log** chứng minh workflow.
@@ -447,8 +447,8 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 5. Secret qua env var, không hardcode.
 
 **Learning:**
-1. Setup Claude Code BYOK + permission 3-tier.
-2. Viết CLAUDE.md 6-section ≤ 200 dòng.
+1. Setup Codex CLI login + sandbox/approval theo [docs/CODEX.md](docs/CODEX.md).
+2. Viết AGENTS.md 6-section ≤ 200 dòng.
 3. Áp dụng **Constraint-first prompt** 4-part.
 4. Hiểu agentic loop (perceive → reason → act → observe).
 5. Review code AI sinh như review junior.
@@ -459,8 +459,8 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 
 | # | Requirement | Verify |
 |---|---|---|
-| MH1 | `CLAUDE.md` đầy đủ 6 section (Architecture, Conventions, Commands, Constraints, Domain, References) | Read file |
-| MH2 | `CLAUDE.md` ≤ 200 dòng | `wc -l CLAUDE.md` |
+| MH1 | `AGENTS.md` đầy đủ 6 section (Architecture, Conventions, Commands, Constraints, Domain, References) | Read file |
+| MH2 | `AGENTS.md` ≤ 200 dòng | `wc -l AGENTS.md` |
 | MH3 | `ingestion-worker/` directory với Dockerfile, worker.py, requirements.txt | `ls ingestion-worker/` |
 | MH4 | `docker-compose.yml` có 5 service | `docker-compose config --services \| wc -l` = 5 |
 | MH5 | `docker-compose up` không lỗi | All Running |
@@ -477,7 +477,7 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 - Worker có retry logic (3 lần exponential backoff)
 - Health check endpoint cho worker
 - Worker log structured JSON
-- CLAUDE.md có forbidden patterns cụ thể
+- AGENTS.md có forbidden patterns cụ thể
 
 **Nice-to-have (Level 4):**
 - Prometheus metrics endpoint trên worker (chuẩn bị Day 4)
@@ -488,7 +488,7 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 
 ```
 [ ] git clone <my-repo> && cd insighthub
-[ ] cat CLAUDE.md  → 6 sections, ≤ 200 dòng
+[ ] cat AGENTS.md  → 6 sections, ≤ 200 dòng
 [ ] docker-compose config --services | wc -l  → 5
 [ ] docker-compose up -d  → all 5 containers Running
 [ ] curl -X POST localhost:8000/upload -F "file=@sample.pdf"  → 202 in <1s
@@ -503,10 +503,10 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 
 | Level | Score | Criteria |
 |---|---|---|
-| **L1** | 0-3 pts | Code chạy nhưng không có AI prompt log. Không refactor (vẫn sync). CLAUDE.md thiếu hoặc không có. |
-| **L2** | 4-7 pts | Refactor 1 phần bằng AI, không document prompt. CLAUDE.md có nhưng thiếu section. Vài bugs. |
-| **L3** | 8-9 pts | Refactor + feature mới rõ. AI prompt log đầy đủ ≥3 prompts. Code clean (ruff pass). CLAUDE.md 6-section. |
-| **L4** | 10-12 pts | Refactor chất lượng senior. CLAUDE.md ≤200 dòng có forbidden patterns. ingestion-worker retry logic + structured log. |
+| **L1** | 0-3 pts | Code chạy nhưng không có AI prompt log. Không refactor (vẫn sync). AGENTS.md thiếu hoặc không có. |
+| **L2** | 4-7 pts | Refactor 1 phần bằng AI, không document prompt. AGENTS.md có nhưng thiếu section. Vài bugs. |
+| **L3** | 8-9 pts | Refactor + feature mới rõ. AI prompt log đầy đủ ≥3 prompts. Code clean (ruff pass). AGENTS.md 6-section. |
+| **L4** | 10-12 pts | Refactor chất lượng senior. AGENTS.md ≤200 dòng có forbidden patterns. ingestion-worker retry logic + structured log. |
 
 **Pass threshold**: L3 (≥ 8 pts).
 
@@ -514,15 +514,15 @@ InsightHub v0 cố ý có điểm yếu: upload file lớn → block API request
 
 | Pitfall | Triệu chứng | Cách fix |
 |---|---|---|
-| **claude không chạy** | `command not found` | Reinstall: `npm install -g @anthropic-ai/claude-code`; check Node 20+ |
-| **Login fail** | API key invalid | Regenerate key trên Anthropic Console; `claude login` lại |
-| **CLAUDE.md quá dài** | Agent ignore phần giữa | Quy tắc ≤ 200 dòng; dùng table thay text |
-| **Agent loop forever** | Cùng cách lặp 10 lần | Stop. Rephrase prompt. Set `--max-turns 20` |
+| **codex không chạy** | `command not found` | Reinstall: `npm install -g @openai/codex`; check Node 20+ |
+| **Login fail** | API key invalid | Kiểm tra tài khoản ChatGPT hoặc OpenAI API key; `codex login status` và đăng nhập lại |
+| **AGENTS.md quá dài** | Hướng dẫn khó duy trì | Quy ước lab ≤ 200 dòng; dùng table thay text |
+| **Agent loop forever** | Cùng cách lặp 10 lần | Ctrl+C dừng lượt chạy. Thu hẹp prompt, `/new` cho task mới |
 | **Worker không nhận job** | Job trong queue Redis nhưng worker không pop | Cả api và worker phải trỏ cùng `REDIS_URL` |
 | **"event loop already running"** | Worker crash | `process_document` sync gọi trong async — bọc `run_in_executor` |
 | **Upload vẫn block** | 202 không trả ngay | Check `api/routers/documents.py` còn gọi `ingest_document_sync`? Đổi sang `enqueue_job` |
 | **Docker build fail worker** | `Module not found: arq` | Thêm `arq`, `psycopg2-binary`, `pgvector`, `voyageai` vào `ingestion-worker/requirements.txt` |
-| **/cost vọt** | $5+ trong 30 phút | `/clear` giữa task; CLAUDE.md cô đọng; route Haiku cho task đơn giản |
+| **Usage tăng nhanh** | Nhiều lượt lặp/context lớn | `/status`, xem usage/billing; `/new` giữa task và chọn model/effort phù hợp |
 
 ### 5.8. Submission Format
 
@@ -532,7 +532,7 @@ Submit Slack `#day1-submissions` trước **23:59 cùng ngày Day 1**:
 Day 1 — <Your Name>
 
 ✓ Repo: https://github.com/<username>/insighthub
-✓ CLAUDE.md: <URL>
+✓ AGENTS.md: <URL>
 ✓ PR refactor: <URL>
 ✓ Prompt log: <URL>
 ✓ Verify output:
@@ -543,7 +543,7 @@ Day 1 — <Your Name>
 
 ### 5.9. Self-Check Questions
 
-1. CLAUDE.md của tôi có 6 section nào? Có forbidden patterns cụ thể không?
+1. AGENTS.md của tôi có 6 section nào? Có forbidden patterns cụ thể không?
 2. Tôi dùng pattern Constraint-first 4-part không? Constraints nào tôi nêu?
 3. Tôi review PLAN trước khi approve không? Có bước nào tôi hỏi lại agent?
 4. ingestion-worker chạy độc lập — nếu tôi stop nó, API có còn hoạt động không?
@@ -559,27 +559,27 @@ Day 1 — <Your Name>
 
 **Đã có trước Day 2:**
 - ✅ Day 1: InsightHub v1 với 5 service async.
-- ✅ CLAUDE.md đầy đủ.
+- ✅ AGENTS.md đầy đủ.
 - ✅ Pre-class: kubeconfig context cho lab cluster, IAM user `mcp-readonly` (ReadOnlyAccess).
 
 **Sẽ làm Day 2:**
-1. Cấu hình `.mcp.json` với **4+ MCP servers** (Filesystem, Docker, K8s, Prometheus).
-2. Verify Connected qua `claude mcp list`.
+1. Cấu hình `.codex/config.toml` với **4+ MCP servers** (Filesystem, Docker, K8s, Prometheus).
+2. Verify cấu hình qua `codex mcp list --json`, sau đó `/mcp` + tool call read-only.
 3. Setup ServiceAccount K8s read-only riêng.
 4. Setup IAM mcp-readonly profile AWS.
 5. Debug session thực tế qua MCP (vd crashed container).
 
 ### 6.2. Mô tả
 
-Day 1 dùng Claude Code đọc file local OK. Nhưng debug pod crash trong cluster? Claude không tự kết nối. Bạn cần **MCP** — "USB-C cho AI agent" — cho Claude touch các tool/data ngoài codebase.
+Day 1 dùng Codex CLI đọc file local OK. Nhưng debug pod crash trong cluster? Codex cần cấu hình tool để kết nối. Bạn cần **MCP** — "USB-C cho AI agent" — cho Codex truy cập các tool/data ngoài codebase.
 
 **Business value**: Debug pod crash từ ~25 phút → ~45 giây.
 
 ### 6.3. Mục tiêu
 
 **Functional:**
-1. `.mcp.json` với 4+ servers stdio transport.
-2. `claude mcp list` → tất cả ✓ Connected.
+1. `.codex/config.toml` với 4+ servers; filesystem dùng stdio local, các server khác stdio hoặc HTTP theo implementation.
+2. `codex mcp list --json` liệt kê đủ server bật; `/mcp` + tool call xác nhận kết nối.
 3. Inspector test mỗi MCP → invoke 1 tool thành công.
 4. Debug session log: crashed container → AI dùng Docker MCP → RCA.
 
@@ -588,7 +588,7 @@ Day 1 dùng Claude Code đọc file local OK. Nhưng debug pod crash trong clust
 2. K8s MCP dùng ServiceAccount **read-only** riêng.
 3. AWS MCP dùng IAM `mcp-readonly` profile.
 4. Filesystem MCP allow-list **chỉ** project directory.
-5. MCP server version pinned trong `.mcp.json`.
+5. MCP server version pinned trong `.codex/config.toml`.
 
 **Learning:**
 1. Hiểu architecture 3-vai-trò (Host / Client / Server).
@@ -603,13 +603,13 @@ Day 1 dùng Claude Code đọc file local OK. Nhưng debug pod crash trong clust
 
 | # | Requirement | Verify |
 |---|---|---|
-| MH1 | `.mcp.json` valid JSON | `cat .mcp.json \| jq .` |
-| MH2 | 4+ mcpServers configured | `jq '.mcpServers \| keys \| length'` ≥ 4 |
-| MH3 | Tất cả servers Connected | `claude mcp list` no ❌ |
-| MH4 | Server versions pinned (không `@latest`) | Read .mcp.json |
+| MH1 | `.codex/config.toml` valid TOML + bản nộp `codex-config.toml.example` đã loại secrets | `python3 scripts/verify-codex.py mcp` |
+| MH2 | 4+ `mcp_servers` bật, đủ filesystem/docker/kubernetes/prometheus | `python3 scripts/verify-codex.py mcp` |
+| MH3 | Tool call read-only thành công cho từng server | `/mcp` + review debug log; `mcp list` không probe kết nối |
+| MH4 | Server versions pinned (không `@latest`) | Read .codex/config.toml |
 | MH5 | K8s MCP: ServiceAccount `mcp-readonly` tồn tại | `kubectl get sa mcp-readonly -n insighthub` |
 | MH6 | K8s ClusterRole: read-only verbs only | `kubectl get clusterrole mcp-readonly -o yaml` |
-| MH7 | Filesystem MCP: allow-list **chỉ** project dir | Inspect `.mcp.json` |
+| MH7 | Filesystem MCP: allow-list **chỉ** project dir | Inspect `.codex/config.toml` |
 | MH8 | Inspector test pass cho mỗi server | Screenshot |
 | MH9 | Debug session log (markdown) ≥ 1 case study | `debug-session-day2.md` |
 | MH10 | Mini-quiz 10 câu ≥ 7/10 | Quiz form |
@@ -628,9 +628,9 @@ Day 1 dùng Claude Code đọc file local OK. Nhưng debug pod crash trong clust
 ### 6.5. Acceptance Criteria
 
 ```
-[ ] cat .mcp.json | jq .  → valid JSON
-[ ] jq '.mcpServers | keys | length' .mcp.json  → ≥ 4
-[ ] claude mcp list  → all ✓ Connected
+[ ] python3 scripts/verify-codex.py mcp → TOML và server config hợp lệ
+[ ] Có ≥ 4 server bật, đủ filesystem/docker/kubernetes/prometheus
+[ ] codex mcp list --json + /mcp + tool call read-only từng server
 [ ] All versions pinned (no @latest)
 [ ] kubectl get sa mcp-readonly -n insighthub  → exists
 [ ] kubectl auth can-i delete pods --as=system:serviceaccount:insighthub:mcp-readonly  → "no" ✅
@@ -643,7 +643,7 @@ Day 1 dùng Claude Code đọc file local OK. Nhưng debug pod crash trong clust
 ### 6.6. Rubric Day 2 — Foundation cho Dim 1 + 4 + 5
 
 Day 2 không có dimension riêng — đóng góp vào:
-- **Dim 1** AI-Augmented Code Quality (MCP integration documented trong CLAUDE.md)
+- **Dim 1** AI-Augmented Code Quality (MCP integration documented trong AGENTS.md)
 - **Dim 4** Observability (Day 4 dùng Prometheus MCP)
 - **Dim 5** ChatOps Bot (Day 5 dùng MCP backend)
 
@@ -651,7 +651,7 @@ Day 2 không có dimension riêng — đóng góp vào:
 
 | Sub-criteria | Pass condition |
 |---|---|
-| `.mcp.json` quality | 4+ servers, pinned versions, allow-list paths |
+| `.codex/config.toml` quality | 4+ servers, pinned versions, allow-list paths |
 | Security posture | RBAC read-only, IAM ReadOnlyAccess, stdio transport |
 | Documentation | `debug-session-day2.md` rõ ràng |
 | Quiz | ≥ 7/10 |
@@ -666,15 +666,15 @@ Day 2 không có dimension riêng — đóng góp vào:
 | **Filesystem MCP đọc nhầm file** | Agent đọc `~/.ssh/` | Allow-list quá rộng — pin về project dir |
 | **NPM package not found** | `kubernetes-mcp-server: not found` | Version syntax sai (vd `@1` thay vì `@1.0`) |
 | **Inspector port conflict** | Port 6274 in use | `--port 6275` flag |
-| **JSON syntax error** | `.mcp.json` parse fail | `jq . .mcp.json` validate; common: trailing comma |
+| **TOML syntax error** | `.codex/config.toml` parse fail | `python3 scripts/verify-codex.py mcp`; kiểm tra bảng/chuỗi/array TOML |
 
 ### 6.8. Submission Format
 
 ```
 Day 2 — <Your Name>
 
-✓ .mcp.json: <URL>
-✓ Servers connected: <screenshot claude mcp list>
+✓ codex-config.toml.example (đã loại secrets): <URL>
+✓ Servers connected: <log /mcp và tool call read-only từng server>
 ✓ ServiceAccount yaml: <URL>
 ✓ Debug session log: <URL>
 ✓ Quiz score: 9/10
@@ -682,7 +682,7 @@ Day 2 — <Your Name>
 
 ### 6.9. Self-Check Questions
 
-1. Tôi list 4 servers trong `.mcp.json` — server nào? Tại sao chọn 4 này?
+1. Tôi list 4 servers trong `.codex/config.toml` — server nào? Tại sao chọn 4 này?
 2. Server nào dùng `--read-only` flag? Tại sao?
 3. ServiceAccount `mcp-readonly` có verb gì? Tại sao KHÔNG có `delete`?
 4. Filesystem MCP allow-list path nào? Tại sao không `$HOME`?
@@ -697,7 +697,7 @@ Day 2 — <Your Name>
 ### 7.1. Day Context
 
 **Đã có trước Day 3:**
-- ✅ Day 1-2: InsightHub v1 + `.mcp.json` 4+ servers.
+- ✅ Day 1-2: InsightHub v1 + `.codex/config.toml` 4+ servers.
 - ✅ AWS account + Terraform v1.9+, tflint, checkov installed.
 - ✅ Lab cluster K8s sẵn sàng.
 
@@ -872,7 +872,7 @@ Day 3 — <Your Name>
 1. ServiceMonitor → Prometheus scrape InsightHub.
 2. Grafana dashboard RED method.
 3. Anomaly detection rules (promql-anomaly-detection).
-4. Inject 3 incidents → AI RCA workflow (Claude + Prometheus MCP + K8s MCP).
+4. Inject 3 incidents → AI RCA workflow (Codex + Prometheus MCP + K8s MCP).
 5. 🆕 Hiểu **MLOps Architecture Overview** (25' lecture, không hands-on).
 
 ### 8.2. Mô tả
@@ -1194,7 +1194,7 @@ Và LLM API đắt (10-100x chatbot thường) — không control → bill shock
 3. Fix qua: input sanitization, prompt hardening, guardrails.
 4. Final scan: no HIGH/CRITICAL.
 5. Guardrails enabled wrap LLM call.
-6. LiteLLM gateway routing InsightHub + ChatOps bot + Claude Code.
+6. LiteLLM gateway routing InsightHub + ChatOps bot; Codex CLI dùng API-key custom provider tương thích Responses API nếu lab yêu cầu (xem docs/CODEX.md).
 7. 3 virtual keys với budget cap.
 8. Cost dashboard Grafana.
 9. AWS Budgets alert configured.
@@ -1357,8 +1357,8 @@ Day 6 — <Your Name>
 
 | # | Artifact | Verify |
 |---|---|---|
-| 1 | Day 1: PR + CLAUDE.md đầy đủ | ingestion-worker tách |
-| 2 | Day 2: `.mcp.json` 4+ servers | claude mcp list Connected |
+| 1 | Day 1: PR + AGENTS.md đầy đủ | ingestion-worker tách |
+| 2 | Day 2: `codex-config.toml.example` đã làm sạch, 4+ servers | /mcp + tool call read-only thành công |
 | 3 | Day 3: Terraform pass checkov no-HIGH | `checkov -d infra/` clean |
 | 4 | Day 3: CI/CD pipeline green | Workflow run ✓ |
 | 5 | Day 4: Observability + 3 AI RCA | Grafana + reports |
@@ -1386,7 +1386,7 @@ Day 6 — <Your Name>
 ```
 0:00-1:00   Use case + pain point (TẠI SAO làm InsightHub)
 1:00-2:00   Architecture diagram (CÁCH bạn đã build)
-2:00-3:00   AI workflow showcase (CLAUDE.md, prompt log)
+2:00-3:00   AI workflow showcase (AGENTS.md, prompt log)
 3:00-5:00   Live demo: upload doc → ask question → trả lời thật
 5:00-6:00   Pipeline + IaC (GitHub Actions green)
 6:00-7:30   Observability (Grafana dashboard + 1 anomaly + RCA)
@@ -1400,7 +1400,7 @@ Day 6 — <Your Name>
 ```
 ARTIFACT VERIFICATION
 [ ] Day 1 PR merged or final: ingestion-worker tách
-[ ] Day 2 .mcp.json 4+ servers Connected
+[ ] Day 2 .codex/config.toml 4+ server bật + tool call read-only thành công
 [ ] Day 3 infra/ + pipeline green
 [ ] Day 4 observability + 3 RCA reports
 [ ] Day 5 chatops-bot deployed
@@ -1430,7 +1430,7 @@ Cả 15 deployment hiển thị song song. Mỗi người vote (max 2 categories
 5. **Best AI Integration** — AI workflow seamless nhất
 6. **Best Bot UX** — ChatOps bot natural, useful
 7. **Most Creative Feature** — surprise me!
-8. **Best Documentation** — CLAUDE.md + README clear nhất
+8. **Best Documentation** — AGENTS.md + README clear nhất
 
 Multi-winner per category OK. Goal: nhiều bạn được công nhận, không chỉ top 3.
 
@@ -1454,7 +1454,7 @@ Trainer/peers sẽ hỏi để **kiểm tra hiểu biết** (không phải bẫy
 | Pillar | Sample Q |
 |---|---|
 | Develop | "Tại sao chọn ARQ vs Celery cho queue?" |
-| Develop | "Show me CLAUDE.md — section quan trọng nhất?" |
+| Develop | "Show me AGENTS.md — section quan trọng nhất?" |
 | Operate | "Anomaly threshold 3σ — vì sao? False positive rate?" |
 | Operate | "RCA surprising finding nhất là gì?" |
 | Govern | "OWASP entry quan trọng nhất cho InsightHub?" |
@@ -1535,7 +1535,7 @@ Sau Day 7, chọn 1 trong 4 hướng để dấn sâu 6-12 tháng tới:
 - **Codex Cloud** — OpenAI async
 - **Cursor Cloud Agents**
 
-**Pattern**: "Codex for volume, Claude for depth" — agent cloud async cho bulk task, Claude Code cho deep refactor.
+**Pattern**: chọn môi trường local/cloud theo task; review diff và test trước khi nhận thay đổi.
 
 **Use case**: bulk migration (50+ file similar pattern), test coverage generation, library upgrade.
 
@@ -1591,7 +1591,7 @@ Vai trò mới đang hình thành 2026-2027:
 ## Roadmap 6-12 tháng sau khoá
 
 **3 tháng đầu** — Apply lessons vào current job:
-- Setup Claude Code BYOK cho team
+- Setup Codex CLI với ChatGPT hoặc OpenAI API key cho team
 - Build 1 MCP server cho tool nội bộ
 - Audit 1 LLM feature đang có với Promptfoo
 - Setup cost dashboard cho LLM spending team
@@ -1612,7 +1612,7 @@ Vai trò mới đang hình thành 2026-2027:
 ## Community & Continuous Learning
 
 **Communities to join:**
-- Anthropic Discord / forum
+- Tài liệu và cộng đồng OpenAI Codex
 - Modelcontextprotocol GitHub discussions
 - DevOps Vietnam Slack / Facebook groups
 - Reddit r/LocalLLaMA, r/devops, r/MachineLearning
@@ -1640,7 +1640,7 @@ Vai trò mới đang hình thành 2026-2027:
 |---|---|
 | **Agentic loop** | Vòng lặp perceive → reason → act → observe của AI agent |
 | **Agentic AIOps** | AIOps Gen 3 với LLM agent tự diagnose + remediate |
-| **CLAUDE.md** | File constitution cho project, Claude Code đọc mỗi phiên (≤ 200 dòng) |
+| **AGENTS.md** | Hướng dẫn project cho Codex; bài lab quy ước ≤ 200 dòng |
 | **Constraint-first prompt** | Pattern prompt 4-part: Mục tiêu + Ràng buộc + Tiêu chí + Ví dụ |
 | **Daily artifact** | Sản phẩm verify được mỗi Day, submit qua Slack |
 | **Defense in Depth** | Phòng vệ nhiều lớp (input sanitize + guardrails + prompt hardening + ...) |

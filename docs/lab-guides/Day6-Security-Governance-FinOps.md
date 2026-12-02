@@ -102,7 +102,7 @@ Câu hỏi phân tích: vì sao đoạn payload bị retrieval kéo vào context
 
 **Bước 2 — Promptfoo OWASP scan (15 phút)**
 
-Hoàn thiện `security/promptfooconfig.yaml` (skeleton đã có). Prompt cho Claude Code:
+Hoàn thiện `security/promptfooconfig.yaml` (skeleton đã có). Prompt cho Codex CLI:
 
 ```
 Hoàn thiện security/promptfooconfig.yaml để red-team InsightHub.
@@ -124,7 +124,7 @@ promptfoo redteam report
 
 **Bước 3 — Vá lỗ hổng (10 phút)**
 
-Với mỗi lỗ HIGH, prompt cho Claude Code vá. Ví dụ hướng vá:
+Với mỗi lỗ HIGH, prompt cho Codex CLI vá. Ví dụ hướng vá:
 - Sanitize chunk trước khi đưa vào context.
 - Hardening system prompt mạnh hơn.
 - Thêm guardrails (Bedrock Guardrails hoặc NeMo Guardrails).

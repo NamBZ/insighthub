@@ -20,7 +20,7 @@
 
 ## Bài tập Day 1
 
-Dùng **Claude Code** (hoặc Cursor) refactor:
+Dùng **Codex CLI** (hoặc Cursor) refactor:
 
 1. Tạo worker dùng **ARQ** (async Redis queue — chuẩn 2026 cho LLM workload).
 2. Di chuyển `process_document()` từ `api/app/services/ingestion.py` sang đây.
@@ -31,7 +31,7 @@ Dùng **Claude Code** (hoặc Cursor) refactor:
 5. Worker xử lý xong → cập nhật status = `ready`.
 6. Thêm metric `insighthub_ingestion_queue_depth` (Gauge) — Day 4 cần.
 
-## Gợi ý prompt cho Claude Code
+## Gợi ý prompt cho Codex CLI
 
 ```
 Đọc api/app/services/ingestion.py và api/app/routers/documents.py.

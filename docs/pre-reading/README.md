@@ -50,7 +50,7 @@ Hai bộ tài liệu bổ sung nhau: đọc pre-reading → vào lớp làm theo
 ## Lưu ý về độ mới của công nghệ
 
 Các tài liệu này được biên soạn dựa trên research công nghệ mới nhất tại thời
-điểm tạo (tháng 5/2026), bao gồm: AI coding agents (Claude Code, Cursor, Codex),
+điểm tạo (tháng 5/2026), bao gồm: AI coding agents (Codex CLI, Cursor, Aider),
 MCP spec & ecosystem, AI-powered IaC, AIOps & anomaly detection, AI SRE agents,
 OWASP LLM Top 10 (2025) + Agentic Top 10 (2026), LLM FinOps & gateway.
 

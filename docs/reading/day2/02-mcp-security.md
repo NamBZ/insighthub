@@ -77,7 +77,8 @@ Filesystem MCP nhận tham số là (các) thư mục được phép truy cập.
 mục dự án — KHÔNG cấp `/` hay `$HOME`.
 
 ```bash
-claude mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem \
+# Thay VERSION bằng phiên bản đã pin. Lệnh này thêm config user.
+codex mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem@VERSION \
   "/path/to/insighthub"        # chỉ thư mục dự án
 ```
 
@@ -127,7 +128,7 @@ từ chối này là **bằng chứng** least-privilege hoạt động — khôn
 | Dùng kubeconfig cluster-admin cho MCP | Agent có toàn quyền cluster |
 | Filesystem cấp `/` hoặc `$HOME` | Agent đọc được mọi file, gồm cả secret |
 | Không ghim context | Tai nạn chạy nhầm môi trường |
-| Hardcode credential trong `.mcp.json` | Credential lọt vào Git |
+| Hardcode credential trong `.codex/config.toml` | Credential lọt vào Git |
 
 ---
 

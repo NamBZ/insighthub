@@ -21,24 +21,24 @@ echo " InsightHub — Verify Day 1 (AI Refactor)"
 echo "=========================================="
 echo
 
-# MH1-2: CLAUDE.md 6-section, ≤ 200 dòng
-echo "[1] CLAUDE.md quality..."
-if [ -f CLAUDE.md ]; then
-  LINES=$(wc -l < CLAUDE.md)
+# MH1-2: AGENTS.md 6-section, ≤ 200 dòng
+echo "[1] AGENTS.md quality..."
+if [ -f AGENTS.md ]; then
+  LINES=$(wc -l < AGENTS.md)
   if [ "$LINES" -le 200 ]; then
-    ok "CLAUDE.md $LINES dòng (≤ 200)"
+    ok "AGENTS.md $LINES dòng (≤ 200)"
   else
-    ng "CLAUDE.md $LINES dòng — vượt 200 dòng (cô đọng lại)"
+    ng "AGENTS.md $LINES dòng — vượt 200 dòng (cô đọng lại)"
   fi
   # Check 6 sections (loose match)
-  SEC_COUNT=$(grep -cE '^## ' CLAUDE.md || true)
+  SEC_COUNT=$(grep -cE '^## ' AGENTS.md || true)
   if [ "$SEC_COUNT" -ge 5 ]; then
-    ok "CLAUDE.md có $SEC_COUNT section (≥5 — đủ 6-section template)"
+    ok "AGENTS.md có $SEC_COUNT section (≥5 — đủ 6-section template)"
   else
-    ng "CLAUDE.md chỉ $SEC_COUNT section (cần 6: Architecture/Conventions/Commands/Constraints/Domain/References)"
+    ng "AGENTS.md chỉ $SEC_COUNT section (cần 6: Architecture/Conventions/Commands/Constraints/Domain/References)"
   fi
 else
-  ng "CLAUDE.md không tồn tại"
+  ng "AGENTS.md không tồn tại"
 fi
 
 # MH3: ingestion-worker directory exists with files

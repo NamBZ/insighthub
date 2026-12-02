@@ -222,7 +222,7 @@ File `api/app/core/metrics.py` (Prometheus client) định nghĩa:
 1. Prometheus scrape InsightHub /metrics  (ServiceMonitor)
 2. Grafana dashboard theo RED method      (rate, error, latency p50/p95/p99)
 3. Anomaly detection                       (recording + alerting rules)
-4. Inject incident → AI RCA                (Claude + Prometheus MCP)
+4. Inject incident → AI RCA                (Codex + Prometheus MCP)
 ```
 
 ---
@@ -270,7 +270,7 @@ InsightHub có 2 metric "đẹp" để dạy anomaly:
 - **LLM call latency** — dễ inject spike (mock LLM chậm). Phân phối thường lệch → hợp strategy *robust* hoặc *adaptive*.
 - **Ingestion queue depth** — dừng worker → queue dồn ngay. Gauge tăng vọt → anomaly rõ ràng.
 
-Học viên: instrument 5 service → dashboard RED → anomaly band cho LLM latency → trainer inject incident → Claude + Prometheus MCP làm RCA.
+Học viên: instrument 5 service → dashboard RED → anomaly band cho LLM latency → trainer inject incident → Codex + Prometheus MCP làm RCA.
 
 ### 10.2. Vì sao kiến trúc async (Day 1) quan trọng ở đây
 

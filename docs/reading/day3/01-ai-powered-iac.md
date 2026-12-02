@@ -40,7 +40,7 @@ sai.
 Đây là concept trung tâm của Day 3:
 
 ```
-Lớp 1: AI GENERATE      Claude Code + Terraform MCP sinh module
+Lớp 1: AI GENERATE      Codex CLI + Terraform MCP sinh module
         ↓
 Lớp 2: HUMAN REVIEW     Kỹ sư đọc, hiểu từng resource, đặt câu hỏi
         ↓
@@ -56,7 +56,7 @@ máy kiểm tra nhất quán (lớp 3).
 
 | Component | Vai trò |
 |---|---|
-| **Claude Code** | Agent sinh & sửa Terraform |
+| **Codex CLI** | Agent sinh & sửa Terraform |
 | **Terraform MCP server** | Cho agent query registry, tránh hallucinate resource/argument |
 | **tflint** | Lint: cú pháp, naming, deprecated argument |
 | **checkov** | Quét security misconfiguration — policy-as-code |
