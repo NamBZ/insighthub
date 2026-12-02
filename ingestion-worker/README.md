@@ -1,65 +1,80 @@
-# ingestion-worker
+# Ingestion worker
 
-> **⚠️ Thư mục này gần như TRỐNG ở v0 — đây là CHỦ ĐÍCH.**
+`POST /documents` ghi metadata vào PostgreSQL rồi enqueue file qua ARQ. API trả
+HTTP 202 với `id`, `filename`, `status=pending` và `chunk_count=0` sau khi xác nhận
+job. Dùng `GET /documents` và tìm theo ID để xem trạng thái cuối. Khi danh sách
+còn tài liệu `pending`, giao diện tự cập nhật mỗi 2 giây và dừng khi tất cả
+tài liệu đã chuyển sang `ready` hoặc `failed`.
 
-## Bối cảnh (Day 1 — AI Coding Agents)
+## Khởi chạy
 
-Ở InsightHub v0, việc xử lý tài liệu (chunk → embed → lưu pgvector) chạy
-**đồng bộ ngay trong API request handler** (`api/app/services/ingestion.py` →
-`ingest_document_sync`).
+Dùng Docker Compose có hỗ trợ build context `service:api` (Compose 2.22+).
+Từ thư mục gốc, tạo `.env` từ `.env.example` nếu chưa có. Điền
+`POSTGRES_PASSWORD` và kiểm tra `DATABASE_URL`, `REDIS_URL`. Với volume
+`pgdata` hiện hữu, dùng đúng tài khoản và mật khẩu đã khởi tạo volume.
+Compose truyền cùng cấu hình embedding cho API và worker. Có thể dùng
+`EMBEDDING_PROVIDER=local` khi kiểm thử không có API key.
 
-Đây là điểm yếu kiến trúc cố ý để học viên thực hành refactor bằng AI:
-
-| Vấn đề ở v0 | Hệ quả |
-|---|---|
-| Ingest đồng bộ trong API | Upload file lớn → request block / timeout |
-| Không có queue | Không buffer được burst upload |
-| Không scale worker riêng | API và ingestion dùng chung tài nguyên |
-| Không retry | Embed lỗi 1 lần là mất luôn |
-| Không có metric queue depth | Day 4 không có gì để observe |
-
-## Bài tập Day 1
-
-Dùng **Codex CLI** (hoặc Cursor) refactor:
-
-1. Tạo worker dùng **ARQ** (async Redis queue — chuẩn 2026 cho LLM workload).
-2. Di chuyển `process_document()` từ `api/app/services/ingestion.py` sang đây.
-   Hàm này đã được viết sao cho **tái sử dụng nguyên vẹn** — chỉ đổi cách gọi.
-3. Sửa `api/app/routers/documents.py`: thay `ingest_document_sync(...)` bằng
-   `redis.enqueue_job("ingest_document", document_id, filename, content)`.
-4. API trả về `202 Accepted` ngay, status tài liệu = `pending`.
-5. Worker xử lý xong → cập nhật status = `ready`.
-6. Thêm metric `insighthub_ingestion_queue_depth` (Gauge) — Day 4 cần.
-
-## Gợi ý prompt cho Codex CLI
-
-```
-Đọc api/app/services/ingestion.py và api/app/routers/documents.py.
-Tách phần ingest đồng bộ thành một ARQ worker trong thư mục ingestion-worker/.
-Yêu cầu:
-- Worker dùng arq, kết nối Redis qua REDIS_URL
-- Tái sử dụng process_document() — không viết lại logic chunk/embed
-- API enqueue job thay vì gọi trực tiếp, trả 202
-- Worker và API share cùng Docker base image, khác CMD
-- Thêm Gauge metric queue depth
-Giữ nguyên schema DB. Viết Dockerfile cho worker.
+```bash
+docker compose config --quiet
+docker compose up -d --build --wait
+bash scripts/smoke-test.sh
+bash scripts/verify-day-1.sh
+docker compose up -d --scale ingestion-worker=2
+docker compose logs -f ingestion-worker
 ```
 
-## Kết quả mong đợi sau Day 1
+Image worker kế thừa runtime non-root của API. ARQ chạy
+`worker.settings.WorkerSettings`. Mỗi replica có executor và DB pool riêng.
+`INGESTION_CONCURRENCY` mặc định 2, `INGESTION_MAX_TRIES` mặc định 3 lần chạy
+tổng cộng, `INGESTION_TIMEOUT_SECONDS` mặc định 540 giây. Lỗi kết nối DB tạm
+thời được thử lại sau 5 rồi 10 giây. ARQ có thêm 60 giây để chốt trạng thái.
+Thread đang thực thi có thể sống lâu hơn timeout. Khóa dòng khi ghi kết quả
+ngăn một thread về muộn ghi đè trạng thái cuối hoặc tạo chunk trùng.
+Khi toàn bộ worker dừng, Redis giữ payload đến hạn hết hiệu lực của ARQ
+(mặc định 24 giờ từ lịch chạy ban đầu cho job tức thời).
 
-```
-ingestion-worker/
-├── worker/
-│   ├── __init__.py
-│   ├── settings.py      # ARQ WorkerSettings
-│   └── tasks.py         # ingest_document task — gọi process_document()
-├── requirements.txt
-├── Dockerfile
-└── README.md            # file này
+## Quan sát
+
+Scrape `api:8000/metrics` để đọc `insighthub_ingestion_queue_depth`. Chỉ tính ID
+trong queue đã đến hạn, còn payload và chưa có lease đang chạy. Job chạy,
+job deferred và retry đang backoff được loại khỏi mẫu. Kết quả được cache chung
+15 giây trong Redis. Scrape từng replica worker ở cổng 9090 để thu counter
+`insighthub_ingestion_errors_total`, cùng tên với counter lỗi enqueue ở API.
+ARQ healthcheck theo hostname của từng container.
+
+```promql
+max by (cluster, queue) (insighthub_ingestion_queue_depth)
 ```
 
-Kiến trúc sau refactor (đã có trong sheet "Running Project" của syllabus):
+Mỗi API replica quan sát cùng một queue. Truy vấn trên lấy một giá trị cho mỗi
+queue trong cluster. Redis mất kết nối cho kết quả `NaN`. Việc tính mẫu đọc ID
+và key trạng thái ngay trong Redis, chi phí tỷ lệ với số job đến hạn.
 
-```
-web → api → (enqueue) → redis → ingestion-worker → postgres/pgvector
+## Khi upload trả 503 hoặc tài liệu kẹt pending
+
+Response 503 chứa `id` nếu metadata đã commit. Nếu Redis mất kết nối trước khi
+gửi lệnh enqueue, API chuyển tài liệu sang `failed`. Nếu mất ACK sau khi gửi,
+API kiểm tra lại job và trạng thái DB. Khi chưa có bằng chứng, tài liệu vẫn
+`pending`. Tra `GET /documents`, log theo ID và kiểm tra Redis cùng worker trước
+khi quyết định upload lại. Mỗi HTTP POST mới tạo một tài liệu mới.
+
+Job dùng ID `ingest:<document_id>`. Transaction ghi chunk khóa dòng tài liệu
+rồi kiểm tra lại trạng thái. Nếu đã ready, lần phát lại trả chunk_count đã lưu.
+Nếu đã failed hoặc bị xóa, worker không ghi chunk. Nếu API dừng giữa DB commit
+và enqueue, hoặc Redis mất payload, DB chỉ còn metadata. Phải dùng lại file
+gốc để phục hồi. Khi DB không ghi được lỗi cuối hoặc job hết hạn trước khi
+chạy, bản ghi cũng có thể còn pending. Named volume Redis và AOF giảm rủi ro
+mất payload khi restart.
+
+## Test tích hợp
+
+Trên một Compose project kiểm thử riêng có DB và Redis đang chạy, dùng lệnh sau
+tại gốc repo. Bộ test tạo tài liệu riêng, kiểm tra ghi đồng thời và thu hồi các
+dòng test. Các test queue dùng tên queue riêng.
+
+```bash
+docker compose run --rm -T --no-deps -e DAY1_INTEGRATION=1 \
+  -v "$PWD/api/tests:/app/tests:ro" ingestion-worker \
+  python -m unittest discover -s tests -v
 ```

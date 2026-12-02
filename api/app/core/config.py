@@ -9,7 +9,10 @@ Hỗ trợ:
 Mặc định Gemini vì free tier hào phóng + chất lượng tốt cho RAG.
 Đổi provider chỉ cần sửa .env, không sửa code.
 """
+
 from functools import lru_cache
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,10 +25,13 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # --- Database ---
-    database_url: str = "postgresql://insighthub:insighthub@postgres:5432/insighthub"
+    database_url: str = Field(min_length=1, repr=False)
 
     # --- Redis (job queue) ---
-    redis_url: str = "redis://redis:6379"
+    redis_url: str = Field(min_length=1, repr=False)
+    ingestion_concurrency: int = Field(default=2, ge=1, le=10)
+    ingestion_timeout_seconds: int = Field(default=540, ge=1)
+    ingestion_max_tries: int = Field(default=3, ge=1, le=10)
 
     # --- LLM provider: gemini (default) | anthropic | bedrock | ollama ---
     llm_provider: str = "gemini"
@@ -43,7 +49,7 @@ class Settings(BaseSettings):
     ollama_chat_model: str = "deepseek-r1:14b"
 
     # Generic LLM params (apply mọi provider)
-    llm_model: str = ""           # nếu trống → dùng <provider>_chat_model
+    llm_model: str = ""  # nếu trống → dùng <provider>_chat_model
     llm_max_tokens: int = 1024
 
     # --- Embedding provider: gemini (default) | voyage | openai | ollama | local ---
@@ -76,10 +82,10 @@ class Settings(BaseSettings):
     embedding_dim: int = 1024
 
     # --- RAG params ---
-    chunk_size: int = 800          # tokens per chunk
-    chunk_overlap: int = 100       # token overlap between chunks
-    retrieval_top_k: int = 5       # chunks retrieved per query
-    hnsw_ef_search: int = 100      # pgvector HNSW search width
+    chunk_size: int = 800  # tokens per chunk
+    chunk_overlap: int = 100  # token overlap between chunks
+    retrieval_top_k: int = 5  # chunks retrieved per query
+    hnsw_ef_search: int = 100  # pgvector HNSW search width
 
     # ----- Helpers (provider-specific model resolution) -----
 

@@ -55,16 +55,18 @@ Python 3.11+, Git, kubectl, Helm, Terraform, AWS CLI, Codex CLI. Xem [hướng d
 
 ---
 
-## Chạy nhanh (v0)
+## Chạy nhanh (Day 1)
 
 ```bash
 # 1. Cấu hình biến môi trường
-cp .env.example .env
+cp -n .env.example .env
+#    Điền POSTGRES_PASSWORD cho volume mới. Với pgdata đã có, giữ đúng DATABASE_URL
+#    và mật khẩu cũ. REDIS_URL dùng địa chỉ Redis trên mạng Compose.
 #    (tùy chọn) điền ANTHROPIC_API_KEY + VOYAGE_API_KEY để có chất lượng thật.
-#    Để trống vẫn chạy được — hệ thống dùng chế độ fallback.
+#    Khi thiếu API key, ứng dụng dùng fallback.
 
 # 2. Khởi động stack
-docker compose up --build
+docker compose up -d --build --wait
 
 # 3. Mở giao diện
 #    Web:  http://localhost:3000
@@ -110,8 +112,8 @@ Matryoshka — code tự gửi `output_dimensionality=1024`. Ollama embedding
 ```
 insighthub/
 ├── web/                  # Next.js frontend (hoàn chỉnh)
-├── api/                  # FastAPI gateway (hoàn chỉnh — ingest đồng bộ ở v0)
-├── ingestion-worker/     # TRỐNG — học viên tách ra Day 1 (xem README bên trong)
+├── api/                  # FastAPI gateway, enqueue ingestion
+├── ingestion-worker/     # ARQ worker dùng chung pipeline với API
 ├── infra/
 │   └── db/init.sql       # Schema pgvector + HNSW index
 ├── infra/                # (Day 3) học viên thêm Terraform
@@ -121,7 +123,7 @@ insighthub/
 ├── sample-docs/          # Tài liệu mẫu để test RAG (1 file chứa injection)
 ├── scripts/
 │   ├── verify-setup.sh   # Kiểm tra môi trường pre-class
-│   ├── smoke-test.sh     # Kiểm tra v0 end-to-end
+│   ├── smoke-test.sh     # Kiểm tra upload 202 → ready → chat
 │   └── verify-day-{1..7}.sh  # Verify artifact mỗi Day
 ├── docs/
 │   ├── lab-guides/       # Workflow chi tiết mỗi Day
@@ -130,7 +132,7 @@ insighthub/
 │   ├── DAILY-WORKFLOW.md # Submission + grading flow
 │   └── reference-solutions/  # (trainer-only)
 ├── GETTING_STARTED.md    # 👉 Onboarding student — START HERE
-├── docker-compose.yml    # v0 — 3 service
+├── docker-compose.yml    # Day 1 — 5 service
 ├── .env.example
 ├── codex-config.toml.template    # (Day 2) cấu hình MCP servers
 └── AGENTS.md    # hướng dẫn dự án cho Codex

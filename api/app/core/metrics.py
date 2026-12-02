@@ -5,6 +5,7 @@ Day 4 (AIOps) sẽ scrape /metrics. Các metric chọn lọc để dạy anomaly
 - ingestion queue depth (dễ inject backlog sau khi tách worker)
 - error counter
 """
+
 from prometheus_client import Counter, Gauge, Histogram
 
 # Request-level
@@ -48,4 +49,11 @@ documents_total = Gauge(
 ingestion_errors_total = Counter(
     "insighthub_ingestion_errors_total",
     "Số lần ingestion thất bại",
+)
+
+
+ingestion_queue_depth = Gauge(
+    "insighthub_ingestion_queue_depth",
+    "Số job ingestion đến hạn có payload và chưa được worker nhận",
+    ["queue"],
 )

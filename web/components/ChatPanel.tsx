@@ -32,6 +32,10 @@ export default function ChatPanel() {
     }
   }
 
+  const scores = new Map(
+    result?.source_details?.map(({ filename, similarity }) => [filename, similarity]),
+  );
+
   return (
     <div className="panel">
       <h2>Hỏi đáp (RAG)</h2>
@@ -48,7 +52,23 @@ export default function ChatPanel() {
         <>
           <div className="answer">{result.answer}</div>
           <div className="sources">
-            Nguồn: {result.sources.join(", ") || "(không có)"}
+            Nguồn: {result.sources.length === 0 ? "(không có)" : (
+              <ul>
+                {result.sources.map((filename) => {
+                  const score = scores.get(filename);
+                  return (
+                    <li key={filename}>
+                      {filename}
+                      {typeof score === "number" && Number.isFinite(score) && (
+                        <span title="Độ tương đồng cosine giữa câu hỏi và đoạn tài liệu gần nhất trong kết quả truy xuất">
+                          {" — Similarity: "}{score.toFixed(2)}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
           <div className="meta">Latency: {result.latency_ms} ms</div>
         </>
