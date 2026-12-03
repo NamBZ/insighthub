@@ -1,0 +1,40 @@
+# Day 2 — ghép các bảng này vào .codex/config.toml của repo đã trust.
+# Điều chỉnh đường dẫn kubeconfig, profile AWS và endpoint theo máy chạy Codex.
+
+[mcp_servers.filesystem]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem@2.4.1", "--confine-roots", "/mnt/e/Lab/insighthub"]
+startup_timeout_sec = 120
+
+[mcp_servers.docker]
+command = "docker"
+args = ["mcp", "gateway", "run"]
+
+[mcp_servers.kubernetes]
+command = "npx"
+args = ["-y", "kubernetes-mcp-server@0.0.67", "--read-only", "--disable-multi-cluster", "--toolsets", "core"]
+startup_timeout_sec = 120
+
+[mcp_servers.kubernetes.env]
+KUBECONFIG = "/home/nampt/.kube/mcp-viewer.kubeconfig"
+
+[mcp_servers.prometheus]
+command = "uvx"
+args = ["prometheus-mcp-server==1.6.2"]
+env_vars = ["PROMETHEUS_TOKEN"]
+startup_timeout_sec = 120
+
+[mcp_servers.prometheus.env]
+PROMETHEUS_URL = "http://127.0.0.1:9090"
+
+[mcp_servers.aws]
+command = "uvx"
+args = ["awslabs.aws-api-mcp-server==1.6.1"]
+startup_timeout_sec = 120
+
+[mcp_servers.aws.env]
+AWS_PROFILE = "mcp-readonly"
+AWS_API_MCP_PROFILE_NAME = "mcp-readonly"
+AWS_CONFIG_FILE = "/home/nampt/.aws/mcp-readonly/config"
+AWS_SHARED_CREDENTIALS_FILE = "/home/nampt/.aws/mcp-readonly/credentials"
+READ_OPERATIONS_ONLY = "true"

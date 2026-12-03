@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2.4.1", "--confine-roots", "/mnt/e/Lab/insighthub"]
+    },
+    "docker": {
+      "command": "docker",
+      "args": ["mcp", "gateway", "run"]
+    },
+    "kubernetes": {
+      "command": "npx",
+      "args": ["-y", "kubernetes-mcp-server@0.0.67", "--read-only", "--disable-multi-cluster", "--toolsets", "core"],
+      "env": {
+        "KUBECONFIG": "/home/nampt/.kube/mcp-viewer.kubeconfig"
+      }
+    },
+    "prometheus": {
+      "command": "uvx",
+      "args": ["prometheus-mcp-server==1.6.2"],
+      "env": {
+        "PROMETHEUS_URL": "http://127.0.0.1:9090",
+        "PROMETHEUS_TOKEN": "${PROMETHEUS_TOKEN:-}"
+      }
+    },
+    "aws": {
+      "command": "uvx",
+      "args": ["awslabs.aws-api-mcp-server==1.6.1"],
+      "env": {
+        "AWS_PROFILE": "mcp-readonly",
+        "AWS_API_MCP_PROFILE_NAME": "mcp-readonly",
+        "AWS_CONFIG_FILE": "/home/nampt/.aws/mcp-readonly/config",
+        "AWS_SHARED_CREDENTIALS_FILE": "/home/nampt/.aws/mcp-readonly/credentials",
+        "READ_OPERATIONS_ONLY": "true"
+      }
+    }
+  }
+}

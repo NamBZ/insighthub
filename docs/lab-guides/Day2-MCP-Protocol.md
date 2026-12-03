@@ -22,7 +22,7 @@ Kết thúc Day 2, học viên có thể:
 
 - [ ] Refactor Day 1 hoàn tất (5 service)
 - [ ] Đọc spec MCP overview tại modelcontextprotocol.io
-- [ ] AWS IAM user `mcp-readonly` đã tạo (policy `ReadOnlyAccess`)
+- [ ] Profile AWS `mcp-readonly` dùng IAM user hoặc role chỉ có quyền `ReadOnlyAccess` trong account lab
 - [ ] kubeconfig context cho lab cluster đã setup
 - [ ] Docker Desktop đang chạy
 
@@ -105,61 +105,152 @@ Filesystem MCP chỉ cấp đúng thư mục cần thiết, không cấp toàn b
 
 ## Segment 4 — Live Demo + Lab: Cấu hình MCP cho InsightHub (50 phút)
 
-### Bước 1 — Tạo kubeconfig read-only cho MCP
+### 1. Chuẩn bị máy chạy Codex
 
-Trên lab cluster (trainer hướng dẫn ServiceAccount cụ thể theo cluster). Mục tiêu: có file `~/.kube/mcp-viewer.kubeconfig` chỉ quyền đọc.
-
-Verify: `kubectl --kubeconfig ~/.kube/mcp-viewer.kubeconfig get pods` chạy được, nhưng `delete` thì bị từ chối.
-
-### Bước 2 — Cấu hình MCP cho Codex
-
-Làm theo [docs/CODEX.md — MCP Day 2](../CODEX.md#mcp-day-2).
-Merge `codex-config.toml.template` vào `.codex/config.toml`, không ghi đè config có sẵn.
-Điền bốn bảng `[mcp_servers.filesystem]`, `[mcp_servers.docker]`,
-`[mcp_servers.kubernetes]`, `[mcp_servers.prometheus]` bằng executable/args theo
-implementation đã chọn. Pin version, giới hạn filesystem vào đường dẫn tuyệt đối
-của repo và truyền kubeconfig read-only qua `env_vars = ["KUBECONFIG"]`.
-
-`codex mcp add <name> -- <command> ...` thêm cấu hình cá nhân; để chia sẻ theo repo,
-dùng file TOML. Codex không dùng lệnh `mcp add-json`.
-
-### Bước 3 — Verify cấu hình và kết nối
+Chạy các lệnh trong Bash trên WSL (gõ `bash` nếu đang dùng zsh). Bản Filesystem MCP đã ghim cần Node.js 24 trở lên. Bài lab dùng Python 3.11 trở lên, `uv` (có `uvx`), `kubectl`, AWS CLI v2 và Codex CLI. `npx` và `uvx` tự tải đúng phiên bản server ghi trong TOML ở lần chạy đầu. [Cài Node.js](https://nodejs.org/en/download) · [Cài uv](https://docs.astral.sh/uv/getting-started/installation/) · [Cài kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) · [Cài AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) · [Cài và đăng nhập Codex](../CODEX.md)
 
 ```bash
-codex mcp list --json
+cd /mnt/e/Lab/insighthub
+node --version
+python3 --version
+uvx --version
+kubectl version --client
+aws --version
+codex --version
+docker mcp version
+```
+
+Nếu lệnh cuối báo `unknown command: docker mcp`, mở Docker Desktop trên Windows. Trong **Settings → Resources → WSL Integration**, bật distro đang chạy Codex. Bật **Enable Docker MCP Toolkit** trong **Settings → Beta features** nếu phiên bản Desktop hiển thị tùy chọn này. Chọn **Apply**, mở lại terminal WSL và thử lại lệnh trên. [Docker Desktop với WSL](https://docs.docker.com/desktop/features/wsl/) · [Cài MCP Toolkit](https://docs.docker.com/ai/mcp-catalog-and-toolkit/get-started/)
+
+Trong **MCP Toolkit → Profiles**, mở hoặc tạo profile `default`, thêm server **Docker** (ID `docker`) từ catalog nếu cần xem container. Chạy `docker mcp profile show default` để kiểm tra. Codex tự chạy `docker mcp gateway run` qua stdio với profile này. Tool Docker trong catalog có thể thực hiện cả lệnh ghi trên engine. Bài lab dùng lệnh đọc như `docker ps`. [Profile mặc định của Gateway](https://docs.docker.com/ai/mcp-catalog-and-toolkit/profiles/#default-profile) · [Docker trong MCP Catalog](https://hub.docker.com/mcp/server/docker/overview)
+
+**Máy lab dùng Docker Engine trực tiếp trong WSL.** Trên máy này, CLI plugin chính thức của Docker đã được cài tại `~/.docker/cli-plugins/docker-mcp`. Bản Linux amd64 là `v0.44.3` (pre-release). Profile Gateway `default` dùng proxy chỉ đọc cho project Compose `insighthub`. Trong TOML cục bộ, `enabled_tools = ["list_containers", "get_container_logs"]` giới hạn hai tool mà Codex được gọi. [Bản phát hành của Docker](https://github.com/docker/mcp-gateway/releases/tag/v0.44.3)
+
+Để kiểm tra trên máy lab, chạy `docker mcp version`, rồi `docker mcp gateway run --dry-run`. Mở phiên Codex mới trong repo, gõ `/mcp` và thử “Dùng Docker MCP gọi `list_containers`, cho biết service InsightHub nào chưa healthy.” Để xem log, thử “Dùng Docker MCP đọc log của service `api` và tóm tắt lỗi nếu có.”
+
+Proxy `insighthub-mcp-docker-observe-1` dùng chính sách khởi động `unless-stopped`. Proxy lọc danh sách theo project và tên của năm service trong lab, đồng thời giới hạn mỗi lần đọc ở 100 dòng log gần nhất. [Cấu hình proxy](../../scripts/mcp/docker-proxy.cfg)
+
+### 2. Cài RBAC và cấp kubeconfig cho Kubernetes MCP
+
+Dùng kubeconfig của **người vận hành** có quyền quản lý RBAC và tạo token cho ServiceAccount. Chọn đúng context từ danh sách. Nếu cần cluster local mới, có thể tạo trong **Docker Desktop → Kubernetes → Create cluster**, rồi kiểm tra lại danh sách context từ WSL. [Kubernetes trong Docker Desktop](https://docs.docker.com/desktop/use-desktop/kubernetes/)
+
+```bash
+operator_config="$HOME/.kube/config"
+kubectl --kubeconfig "$operator_config" config get-contexts -o name
+lab_context=docker-desktop   # Thay bằng tên context lab vừa liệt kê.
+operator=(kubectl --kubeconfig "$operator_config" --context "$lab_context")
+"${operator[@]}" get namespace insighthub
+```
+
+Nếu Kubernetes trả `NotFound`, chạy `"${operator[@]}" create namespace insighthub`. Sau đó cài ba manifest và cấp token trong cùng terminal Bash.
+
+```bash
+"${operator[@]}" apply -f infra/k8s/mcp-readonly/
+bash infra/k8s/mcp-readonly/create-kubeconfig.sh "$lab_context" "$operator_config"
+```
+
+Script ghi `~/.kube/mcp-viewer.kubeconfig` với quyền `0600` và yêu cầu token có thời hạn một giờ. Cluster quyết định thời hạn thực tế. Khi nhận `Unauthorized` do token hết hạn, chạy lại lệnh Bash trên bằng cùng kubeconfig vận hành, rồi mở phiên Codex mới. [Script cấp kubeconfig](../../infra/k8s/mcp-readonly/create-kubeconfig.sh) · [Kubernetes TokenRequest](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/)
+
+### 3. Kiểm tra bằng danh tính của MCP
+
+```bash
+viewer="$HOME/.kube/mcp-viewer.kubeconfig"
+kubectl --kubeconfig "$viewer" auth whoami
+kubectl --kubeconfig "$viewer" auth can-i list hpa -A                       # yes
+kubectl --kubeconfig "$viewer" auth can-i get pods --subresource=log -n insighthub  # yes
+kubectl --kubeconfig "$viewer" auth can-i get secrets -n insighthub          # no
+kubectl --kubeconfig "$viewer" auth can-i create pods --subresource=exec -n insighthub  # no
+kubectl --kubeconfig "$viewer" auth can-i delete pods -n insighthub          # no
+kubectl --kubeconfig "$viewer" get hpa -A
+```
+
+`auth whoami` phải hiện `system:serviceaccount:insighthub:mcp-readonly`. `auth can-i` chỉ hỏi API về quyền. Kết quả `no` là kết quả mong đợi cho ba phép thử cuối về Secrets, exec và xóa pod. `get hpa -A` có thể trả `No resources found` nếu cluster lab chưa có HPA.
+
+### 4. Kết nối AWS và Prometheus
+
+**AWS.** TOML dùng profile `mcp-readonly` trong thư mục AWS riêng. Với IAM Identity Center, chọn account lab và role đã được cấp permission set chỉ chứa `ReadOnlyAccess`. Chạy các lệnh dưới đây trong WSL. `aws configure sso` chỉ cần chạy khi thiết lập profile, còn `aws sso login` dùng lại khi phiên hết hạn. So sánh ARN trả về với account và role dự kiến. Quyền thực tế do IAM cấp cho danh tính đó. [Cấu hình SSO cho AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html) · [Policy ReadOnlyAccess](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/ReadOnlyAccess.html)
+
+```bash
+(
+  set -e
+  export AWS_CONFIG_FILE="$HOME/.aws/mcp-readonly/config"
+  export AWS_SHARED_CREDENTIALS_FILE="$HOME/.aws/mcp-readonly/credentials"
+  install -d -m 700 "$HOME/.aws/mcp-readonly"
+  aws configure sso --profile mcp-readonly
+  aws sso login --profile mcp-readonly
+  aws sts get-caller-identity --profile mcp-readonly --query Arn --output text
+)
+```
+
+Nếu lab đã cấp IAM profile bằng phương thức khác, đặt đường dẫn tới hai file profile riêng trong `[mcp_servers.aws.env]` và kiểm tra ARN với cùng hai đường dẫn. Dùng IAM policy simulation khi cần lưu bằng chứng một hành động ghi bị từ chối.
+
+**Prometheus.** Khi stack Day 4 sẵn sàng, MCP cần truy cập được `PROMETHEUS_URL`, mặc định là `http://127.0.0.1:9090`. Nếu Prometheus chạy trong cluster, thực hiện các lệnh sau ở terminal đang có biến `operator`, rồi giữ terminal đó mở. Thay tên namespace, Service và cổng bằng giá trị thật từ lệnh đầu. Quyền port-forward thuộc về người vận hành. [Port-forward của kubectl](https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/)
+
+```bash
+"${operator[@]}" get services -A
+prom_namespace=monitoring
+prom_service=prometheus-operated
+prom_port=9090
+"${operator[@]}" -n "$prom_namespace" port-forward --address 127.0.0.1 \
+  "svc/$prom_service" "9090:$prom_port"
+```
+
+Nếu endpoint yêu cầu bearer token, cung cấp `PROMETHEUS_TOKEN` trong môi trường của terminal khởi chạy Codex. TOML đã khai báo `env_vars` cho biến này. Với endpoint local đã port-forward và cho phép truy cập trực tiếp, kiểm tra bằng `curl -fsS http://127.0.0.1:9090/-/ready`.
+
+<details>
+<summary>Kiểm tra Prometheus MCP với stack Compose khi chưa cài Prometheus Day 4</summary>
+
+Khi API của Compose đang chạy, có thể mở một Prometheus tạm trên cổng loopback 9090 còn trống. Ví dụ này dùng mạng mặc định `insighthub_default` của repo:
+
+```bash
+prom_config=$(mktemp)
+cat > "$prom_config" <<'YAML'
+global:
+  scrape_interval: 3s
+scrape_configs:
+  - job_name: insighthub-api
+    static_configs:
+      - targets: ['api:8000']
+YAML
+chmod 644 "$prom_config"
+prom_container=$(docker run -d --rm --network insighthub_default \
+  -p 127.0.0.1:9090:9090 \
+  --mount "type=bind,src=$prom_config,dst=/etc/prometheus/prometheus.yml,readonly" \
+  --tmpfs /prometheus:rw,nosuid,nodev,noexec,size=96m,uid=65534,gid=65534,mode=0700 \
+  prom/prometheus:v3.16.0)
+```
+
+Sau lượt scrape đầu tiên, gọi `execute_query` qua MCP với `up{job="insighthub-api"}`. Giá trị `1` xác nhận kết nối tới API của lab. Khi kiểm tra xong, chạy hai lệnh sau trong cùng terminal:
+
+```bash
+docker stop "$prom_container"
+rm -- "$prom_config"
+```
+
+</details>
+
+### 5. Mở Codex và gọi tool
+
+Trong terminal chạy Codex, vào thư mục gốc repo. Bản làm việc đã có `.codex/config.toml`. Với checkout mới, tạo file từ bản mẫu. Nếu đã có cấu hình cá nhân trong repo, ghép các bảng `mcp_servers` còn thiếu. Trên máy khác, thay các đường dẫn tuyệt đối của Filesystem, kubeconfig và AWS trong TOML bằng đường dẫn thật. Giữ allow-list Filesystem đúng một thư mục gốc của InsightHub. [Bản mẫu năm server](../../codex-config.toml.example)
+
+```bash
+cd /mnt/e/Lab/insighthub
+mkdir -p .codex
+if [ ! -e .codex/config.toml ]; then cp codex-config.toml.example .codex/config.toml; fi
 codex
 ```
 
-Review và trust repo để Codex nạp config project. `mcp list` chỉ cho biết cấu hình,
-không xác nhận kết nối. Trong phiên Codex, dùng `/mcp` rồi yêu cầu gọi một tool
-read-only của từng server. Lưu kết quả thật trong `debug-session-day2.md`.
+Khi Codex yêu cầu trust, kiểm tra rồi chấp nhận repo lab này. Trong Codex, gõ `/mcp` và thử từng prompt. Ở một terminal khác trong repo, `python3 scripts/verify-codex.py mcp --effective` đối chiếu năm khai báo với cấu hình mà Codex đã nạp. Tool call thành công xác nhận kết nối đến dịch vụ. [MCP trong Codex CLI](https://developers.openai.com/codex/mcp)
 
-### Bước 4 — Lưu artifact
+| Server | Prompt có thể dùng ngay trong Codex | Kết quả cần đối chiếu |
+|---|---|---|
+| Filesystem | “Dùng Filesystem MCP gọi `list_allowed_directories`.” | Chỉ có thư mục gốc InsightHub. |
+| Docker | “Dùng Docker MCP liệt kê container InsightHub và trạng thái health của từng service.” | So với `docker compose ps` trong repo khi stack đang chạy. |
+| Kubernetes | “Dùng Kubernetes MCP xem pod và HPA trong namespace `insighthub`. Nếu có pod lỗi, lấy 20 dòng log cuối.” | Trạng thái pod, log và số replica của HPA nếu có workload. |
+| Prometheus | “Dùng Prometheus MCP truy vấn `up`, rồi lấy `insighthub_ingestion_queue_depth` trong 15 phút qua.” | Trạng thái scrape target và lịch sử độ sâu hàng đợi sau khi Day 4 cấu hình scrape API. |
+| AWS | “Dùng AWS MCP gọi STS GetCallerIdentity và cho biết role nào đang dùng.” | Account và ARN trùng với lần kiểm tra bằng AWS CLI. |
 
-Cấu hình dùng trên máy là `.codex/config.toml` (được ignore). Tạo bản đã loại secrets
-và thông tin nhạy cảm dưới tên `codex-config.toml.example` để commit/nộp bài.
-Không commit auth store hoặc cấu hình cá nhân. Chạy `bash scripts/verify-day-2.sh`
-sau khi hoàn thành cả cấu hình và debug log.
-
-### Bước 5 — Debug InsightHub qua MCP
-
-Trainer cố ý làm 1 service InsightHub lỗi (vd: đổi `DATABASE_URL` sai trong worker). Học viên dùng Codex CLI:
-
-```
-Service nào của InsightHub đang không khỏe? Kiểm tra container/pod,
-lấy log, và cho tôi biết nguyên nhân gốc.
-```
-
-Quan sát Codex gọi Docker MCP / Kubernetes MCP, đọc log, suy luận RCA.
-
-### Bước 6 — Workshop: AWS MCP read-only
-
-Thêm `[mcp_servers.aws]` với executable/version đã pin theo tài liệu AWS MCP mà
-trainer chọn. Dùng `env_vars = ["AWS_PROFILE"]`, export `AWS_PROFILE=mcp-readonly`
-trước khi chạy Codex. Không hardcode access key.
-
-**Verify least-privilege:** dùng IAM policy simulation cho hành động ghi phải bị
-chặn và gọi một tool đọc được cho phép. Ghi bằng chứng vào debug log.
+Lưu một phiên debug thật vào `debug-session-day2.md` với prompt, tool đã gọi, kết quả đã lọc dữ liệu nhạy cảm và nguyên nhân tìm được. Chạy `bash scripts/verify-day-2.sh` để kiểm tra artifact của buổi học.
 
 
 ---
@@ -191,7 +282,7 @@ Học viên hoàn thiện `.codex/config.toml`, commit bản đã làm sạch `c
 
 | Triệu chứng | Nguyên nhân | Xử lý |
 |---|---|---|
-| MCP server không nạp tools hoặc tool call lỗi | npx chưa tải được package | Kiểm tra mạng, thử `npx -y <pkg> --help` |
+| MCP server không nạp tools ở lần đầu | `npx` hoặc `uvx` chưa tải được gói | Kiểm tra kết nối tới registry và dùng đúng phiên bản trong `.codex/config.toml` |
 | Kubernetes MCP không thấy cluster | KUBECONFIG sai đường dẫn | Dùng đường dẫn tuyệt đối, không `~` |
 | `kubectl get pods` OK nhưng MCP fail | MCP dùng kubeconfig khác | Kiểm tra biến `KUBECONFIG` trong cấu hình MCP |
 | AWS MCP cho phép cả hành động ghi | Dùng nhầm profile admin | Đảm bảo `AWS_PROFILE=mcp-readonly` |
